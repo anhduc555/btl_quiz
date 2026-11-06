@@ -1,0 +1,29 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import Layout from './components/Layout';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ProfilePage from './pages/ProfilePage';
+import UserManagePage from './pages/UserManagePage';
+
+const Placeholder = ({ name }) => <div className='p-6'>{name} (đang làm)</div>;
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path='/login' element={<LoginPage />} />
+          <Route path='/register' element={<RegisterPage />} />
+          <Route element={<Layout />}>
+            <Route path='/profile' element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+            <Route path='/teacher/users' element={<ProtectedRoute roles={['teacher']}><UserManagePage /></ProtectedRoute>} />
+            <Route path='/teacher/questions' element={<ProtectedRoute roles={['teacher']}><Placeholder name='QuestionListPage' /></ProtectedRoute>} />
+            {/* Làm tương tự cho các route còn lại trong bảng A5 */}
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
