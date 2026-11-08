@@ -6,6 +6,8 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
 import UserManagePage from './pages/UserManagePage';
+import QuestionListPage from './pages/QuestionListPage';
+import QuestionFormPage from './pages/QuestionFormPage';
 
 const Placeholder = ({ name }) => (
   <div className='p-6'>{name} (đang làm)</div>
@@ -48,7 +50,23 @@ export default function App() {
               path='/teacher/questions'
               element={
                 <ProtectedRoute roles={['teacher']}>
-                  <Placeholder name='QuestionListPage' />
+                  <QuestionListPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/teacher/questions/new'
+              element={
+                <ProtectedRoute roles={['teacher']}>
+                  <QuestionFormPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/teacher/questions/:id/edit'
+              element={
+                <ProtectedRoute roles={['teacher']}>
+                  <QuestionFormPage />
                 </ProtectedRoute>
               }
             />
