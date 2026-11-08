@@ -15,7 +15,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
 // Các bạn khác thêm dòng app.use của mình tại đây:
 // app.use('/api/questions', require('./routes/questionRoutes'));
-// app.use('/api/exams', require('./routes/examRoutes'));
+app.use('/api/exams', require('./routes/examRoutes'));
 // app.use('/api/submissions', require('./routes/submissionRoutes'));
 
 app.use((req, res) => res.status(404).json({ message: 'Không tìm thấy đường dẫn' }));
