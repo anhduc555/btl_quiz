@@ -4,18 +4,18 @@ Hướng dẫn này giúp thành viên clone dự án, cấu hình môi trườn
 
 ## Cập nhật tiến trình ngày 08/11/2026
 
-### Phần TV-B: tài khoản, đăng nhập và khung dự án
+### Phần LÊ ANH ĐỨC: tài khoản, đăng nhập và khung dự án
 
 - Đã đồng bộ nhánh `main` tới commit `8d9e506`; PR #6 (ngân hàng câu hỏi) và PR #7 (cải thiện chẩn đoán kết nối MongoDB) đã được merge.
 - Đã hoàn thiện `UserManagePage`: tải danh sách người dùng, hiển thị trạng thái tải/lỗi/rỗng, xác nhận trước khi xóa và ngăn tài khoản hiện tại tự xóa.
 - Đã cài Tailwind CSS `4.3.5` cho Vite bằng `@tailwindcss/vite`; người thực hiện đã xác nhận utility styles hoạt động trên trang hồ sơ.
 - Đã kiểm tra thủ công trang quản lý người dùng trên giao diện và xác nhận hoạt động thành công.
 
-### Việc TV-B còn lại
+### Việc LÊ ANH ĐỨC còn lại
 
 - Giới hạn route `/exams` cho vai trò `student`.
 - Kiểm tra giao diện trên màn hình điện thoại, gồm Navbar và trang quản lý người dùng.
-- Tiếp tục tích hợp với API đề thi và bài làm khi TV-C, TV-D hoàn thành.
+- Tiếp tục tích hợp với API đề thi và bài làm khi NGUYỄN QUÝ NHÂN, ĐẶNG MINH QUANG hoàn thành.
 
 ### Trạng thái Git
 
