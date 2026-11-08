@@ -21,6 +21,10 @@ app.use('/api/users', require('./routes/userRoutes'));
 app.use((req, res) => res.status(404).json({ message: 'Không tìm thấy đường dẫn' }));
 app.use(errorHandler);
 
-connectDB().then(() => {
-  app.listen(process.env.PORT || 5000, () => console.log('Server đang chạy'));
-});
+connectDB()
+  .then(() => {
+    app.listen(process.env.PORT || 5000, () => console.log('Server đang chạy'));
+  })
+  .catch(() => {
+    process.exitCode = 1;
+  });
