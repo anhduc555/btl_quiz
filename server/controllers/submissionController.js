@@ -1,136 +1,250 @@
 const mongoose = require('mongoose');
 const Submission = require('../models/Submission');
 const Question = require('../models/Question');
+const Exam = require('../models/exam');
 
-const ALLOW_RETAKE = true;
+// isValidObjectId của Mongoose chấp nhận cả chuỗi 12 ký tự bất kỳ; dùng hex 24 ký tự để ID sai luôn ra 400
+const isId = (v) => typeof v === 'string' && mongoose.isObjectIdOrHexString(v);
+const sameId = (a, b) => String(a) === String(b);
 
-const isId = (v) => mongoose.isValidObjectId(v);
+// Chuẩn hoá submission trả về client. Tuyệt đối không có correctIndex hay đáp án đúng.
+function toPublic(s, { withAnswers = true } = {}) {
+  const exam =
+    s.exam && s.exam._id
+      ? { _id: s.exam._id, title: s.exam.title, subject: s.exam.subject, duration: s.exam.duration }
+      : s.exam;
 
-function publicSubmission(s) {
-  return {
-    id: s._id.toString(),
-    exam: s.exam && s.exam._id ? { id: s.exam._id.toString(), title: s.exam.title } : String(s.exam),
-    student:
-      s.student && s.student._id
-        ? { id: s.student._id.toString(), name: s.student.name, email: s.student.email }
-        : String(s.student),
-    answers: s.answers.map((a) => ({
-      questionId: a.question.toString(),
-      selected: a.selected,
-      isCorrect: a.isCorrect,
-    })),
-    correctCount: s.correctCount,
-    totalQuestions: s.totalQuestions,
+  const out = {
+    _id: s._id,
+    exam,
+    user: s.user && s.user._id ? { _id: s.user._id, name: s.user.name, email: s.user.email } : s.user,
+    status: s.status,
     score: s.score,
+    correctCount: s.correctCount,
+    total: s.total,
+    startedAt: s.startedAt,
     submittedAt: s.submittedAt,
   };
+  if (withAnswers) {
+    out.answers = s.answers.map((a) => ({ question: a.question, selectedIndex: a.selectedIndex }));
+  }
+  return out;
 }
 
-exports.submitExam = async (req, res) => {
+// Kiểm tra mảng answers từ client. Trả { error } hoặc { map: Map<questionId, selectedIndex> }.
+function parseAnswers(raw, allowedIds) {
+  if (!Array.isArray(raw)) return { error: 'answers phải là một mảng' };
+
+  const map = new Map();
+  for (const a of raw) {
+    if (!a || !isId(a.question)) return { error: 'Câu hỏi trong answers không hợp lệ' };
+    if (!allowedIds.has(a.question)) return { error: 'Có câu hỏi không thuộc đề thi' };
+
+    const v = a.selectedIndex;
+    if (v !== null && !(Number.isInteger(v) && v >= 0 && v <= 3)) {
+      return { error: 'selectedIndex phải là null hoặc số nguyên từ 0 đến 3' };
+    }
+    map.set(a.question, v); // trùng câu thì lấy giá trị cuối
+  }
+  return { map };
+}
+
+function mergeAnswers(submission, map) {
+  return submission.answers.map((slot) => {
+    const key = String(slot.question);
+    return {
+      question: slot.question,
+      selectedIndex: map.has(key) ? map.get(key) : slot.selectedIndex,
+    };
+  });
+}
+
+// Tải bài + kiểm tra tồn tại/chủ bài/chưa nộp. Trả { submission } hoặc { status, message }.
+async function loadOwnInProgress(req) {
+  if (!isId(req.params.id)) return { status: 400, message: 'ID bài làm không hợp lệ' };
+
+  const submission = await Submission.findById(req.params.id);
+  if (!submission) return { status: 404, message: 'Không tìm thấy bài làm' };
+  if (!sameId(submission.user, req.user._id)) {
+    return { status: 403, message: 'Bạn không có quyền với bài làm này' };
+  }
+  if (submission.status !== 'in_progress') {
+    return { status: 400, message: 'Bài làm đã được nộp' };
+  }
+  return { submission };
+}
+
+// POST /api/submissions/start
+exports.startSubmission = async (req, res) => {
   try {
-    const { examId, answers } = req.body;
+    const { examId } = req.body || {};
+    if (!isId(examId)) return res.status(400).json({ message: 'examId thiếu hoặc không hợp lệ' });
 
-    if (!isId(examId) || !Array.isArray(answers) || answers.length === 0) {
-      return res.status(400).json({ message: 'Thiếu hoặc sai dữ liệu bài nộp' });
+    const exam = await Exam.findById(examId).lean();
+    if (!exam || exam.status !== 'published') {
+      return res.status(404).json({ message: 'Không tìm thấy đề thi' });
     }
 
-    const Exam = mongoose.models.Exam;
-    let examQuestionIds = null;
-    if (Exam) {
-      const exam = await Exam.findById(examId);
-      if (!exam) return res.status(404).json({ message: 'Không tìm thấy đề thi' });
-      examQuestionIds = (exam.questions || []).map((q) => String(q._id || q));
+    if (await Submission.exists({ user: req.user._id, exam: exam._id })) {
+      return res.status(400).json({ message: 'Bạn đã làm đề thi này rồi' });
     }
 
-    if (!ALLOW_RETAKE) {
-      const existed = await Submission.exists({ exam: examId, student: req.user.id });
-      if (existed) return res.status(409).json({ message: 'Bạn đã nộp bài cho đề này' });
+    // Chỉ lấy content/options — không select correctIndex
+    const found = await Question.find({ _id: { $in: exam.questions } }).select('content options').lean();
+    const byId = new Map(found.map((q) => [String(q._id), q]));
+    const questions = exam.questions.map((id) => byId.get(String(id))).filter(Boolean);
+
+    if (questions.length === 0) {
+      return res.status(400).json({ message: 'Đề thi không có câu hỏi hợp lệ' });
     }
 
-    const seen = new Set();
-    const cleaned = [];
-    for (const a of answers) {
-      if (
-        !a ||
-        !isId(a.questionId) ||
-        !Number.isInteger(a.selected) ||
-        a.selected < 0 ||
-        a.selected > 3
-      ) {
-        return res.status(400).json({ message: 'Câu trả lời không hợp lệ' });
+    let submission;
+    try {
+      submission = await Submission.create({
+        user: req.user._id,
+        exam: exam._id,
+        answers: questions.map((q) => ({ question: q._id, selectedIndex: null })),
+        total: questions.length,
+        status: 'in_progress',
+        startedAt: new Date(),
+      });
+    } catch (err) {
+      if (err.code === 11000) {
+        return res.status(400).json({ message: 'Bạn đã làm đề thi này rồi' });
       }
-      if (seen.has(a.questionId)) continue;
-      if (examQuestionIds && !examQuestionIds.includes(a.questionId)) {
-        return res.status(400).json({ message: 'Có câu hỏi không thuộc đề thi' });
-      }
-      seen.add(a.questionId);
-      cleaned.push(a);
+      throw err;
     }
 
-    const questions = await Question.find({ _id: { $in: cleaned.map((a) => a.questionId) } });
-    const byId = new Map(questions.map((q) => [q._id.toString(), q]));
-
-    const graded = cleaned.map((a) => {
-      const q = byId.get(a.questionId);
-      const isCorrect = !!q && q.correctIndex === a.selected;
-      return { question: a.questionId, selected: a.selected, isCorrect };
+    return res.status(201).json({
+      submissionId: submission._id,
+      examId: exam._id,
+      duration: exam.duration,
+      startedAt: submission.startedAt,
+      questions: questions.map((q) => ({ _id: q._id, content: q.content, options: q.options })),
     });
-
-    const totalQuestions = examQuestionIds ? examQuestionIds.length : graded.length;
-    const correctCount = graded.filter((g) => g.isCorrect).length;
-    const score = totalQuestions === 0 ? 0 : Math.round((correctCount / totalQuestions) * 10 * 100) / 100;
-
-    const submission = await Submission.create({
-      exam: examId,
-      student: req.user.id,
-      answers: graded,
-      correctCount,
-      totalQuestions,
-      score,
-    });
-
-    return res.status(201).json(publicSubmission(submission));
   } catch (err) {
-    console.error('submitExam:', err.message);
+    console.error('startSubmission:', err.message);
+    return res.status(500).json({ message: 'Lỗi server khi bắt đầu bài thi' });
+  }
+};
+
+// PUT /api/submissions/:id — lưu nháp
+exports.saveDraft = async (req, res) => {
+  try {
+    const loaded = await loadOwnInProgress(req);
+    if (!loaded.submission) return res.status(loaded.status).json({ message: loaded.message });
+    const { submission } = loaded;
+
+    const allowed = new Set(submission.answers.map((a) => String(a.question)));
+    const parsed = parseAnswers((req.body || {}).answers, allowed);
+    if (parsed.error) return res.status(400).json({ message: parsed.error });
+
+    submission.answers = mergeAnswers(submission, parsed.map);
+    await submission.save();
+
+    return res.status(200).json(toPublic(submission));
+  } catch (err) {
+    console.error('saveDraft:', err.message);
+    return res.status(500).json({ message: 'Lỗi server khi lưu bài' });
+  }
+};
+
+// POST /api/submissions/:id/submit — nộp và chấm điểm trên server
+exports.submitSubmission = async (req, res) => {
+  try {
+    const loaded = await loadOwnInProgress(req);
+    if (!loaded.submission) return res.status(loaded.status).json({ message: loaded.message });
+    const { submission } = loaded;
+
+    let answers = submission.answers.map((a) => ({ question: a.question, selectedIndex: a.selectedIndex }));
+
+    // answers là tuỳ chọn: nếu có thì lưu lựa chọn cuối cùng. Mọi trường khác (score, isCorrect...) bị bỏ qua.
+    if (req.body && req.body.answers !== undefined) {
+      const allowed = new Set(answers.map((a) => String(a.question)));
+      const parsed = parseAnswers(req.body.answers, allowed);
+      if (parsed.error) return res.status(400).json({ message: parsed.error });
+      answers = mergeAnswers(submission, parsed.map);
+    }
+
+    const questions = await Question.find({ _id: { $in: answers.map((a) => a.question) } })
+      .select('correctIndex')
+      .lean();
+    const correctById = new Map(questions.map((q) => [String(q._id), q.correctIndex]));
+
+    // Câu bỏ trống (null) hoặc câu không còn trong ngân hàng đều tính sai
+    const correctCount = answers.filter(
+      (a) => a.selectedIndex !== null && correctById.get(String(a.question)) === a.selectedIndex
+    ).length;
+
+    const total = submission.total;
+    const score = Math.round((correctCount / total) * 10 * 10) / 10;
+
+    // Điều kiện status: 'in_progress' làm thao tác nguyên tử — chặn nộp hai lần đồng thời
+    const updated = await Submission.findOneAndUpdate(
+      { _id: submission._id, user: req.user._id, status: 'in_progress' },
+      { $set: { answers, correctCount, score, status: 'submitted', submittedAt: new Date() } },
+      { new: true }
+    );
+    if (!updated) return res.status(400).json({ message: 'Bài làm đã được nộp' });
+
+    return res.status(200).json(toPublic(updated));
+  } catch (err) {
+    console.error('submitSubmission:', err.message);
     return res.status(500).json({ message: 'Lỗi server khi nộp bài' });
   }
 };
 
+// GET /api/submissions/my
 exports.getMySubmissions = async (req, res) => {
   try {
-    const list = await Submission.find({ student: req.user.id }).sort({ submittedAt: -1 });
-    return res.json(list.map(publicSubmission));
+    const list = await Submission.find({ user: req.user._id })
+      .populate('exam', 'title subject duration')
+      .sort({ startedAt: -1 });
+    const items = list.map((s) => toPublic(s, { withAnswers: false }));
+    return res.status(200).json({ items, total: items.length });
   } catch (err) {
     console.error('getMySubmissions:', err.message);
     return res.status(500).json({ message: 'Lỗi server' });
   }
 };
 
-exports.getExamSubmissions = async (req, res) => {
+// GET /api/submissions/:id — chủ bài hoặc teacher
+exports.getSubmissionById = async (req, res) => {
   try {
-    if (!isId(req.params.examId)) return res.status(400).json({ message: 'ID đề thi không hợp lệ' });
-    const list = await Submission.find({ exam: req.params.examId })
-      .populate('student', 'name email')
-      .sort({ submittedAt: -1 });
-    return res.json(list.map(publicSubmission));
+    if (!isId(req.params.id)) return res.status(400).json({ message: 'ID bài làm không hợp lệ' });
+
+    const s = await Submission.findById(req.params.id)
+      .populate('exam', 'title subject duration')
+      .populate('user', 'name email');
+    if (!s) return res.status(404).json({ message: 'Không tìm thấy bài làm' });
+
+    const ownerId = s.user && s.user._id ? s.user._id : s.user;
+    const isOwner = sameId(ownerId, req.user._id);
+    if (!isOwner && req.user.role !== 'teacher') {
+      return res.status(403).json({ message: 'Bạn không có quyền xem bài làm này' });
+    }
+    return res.status(200).json(toPublic(s));
   } catch (err) {
-    console.error('getExamSubmissions:', err.message);
+    console.error('getSubmissionById:', err.message);
     return res.status(500).json({ message: 'Lỗi server' });
   }
 };
 
-exports.getSubmissionById = async (req, res) => {
+// DELETE /api/submissions/:id — chỉ chủ bài
+exports.deleteSubmission = async (req, res) => {
   try {
-    if (!isId(req.params.id)) return res.status(400).json({ message: 'ID không hợp lệ' });
+    if (!isId(req.params.id)) return res.status(400).json({ message: 'ID bài làm không hợp lệ' });
+
     const s = await Submission.findById(req.params.id);
-    if (!s) return res.status(404).json({ message: 'Không tìm thấy bài nộp' });
-    const isOwner = s.student.toString() === String(req.user.id);
-    if (!isOwner && req.user.role !== 'teacher') {
-      return res.status(403).json({ message: 'Không có quyền xem bài nộp này' });
+    if (!s) return res.status(404).json({ message: 'Không tìm thấy bài làm' });
+    if (!sameId(s.user, req.user._id)) {
+      return res.status(403).json({ message: 'Bạn không có quyền xóa bài làm này' });
     }
-    return res.json(publicSubmission(s));
+
+    await s.deleteOne();
+    return res.status(204).send();
   } catch (err) {
-    console.error('getSubmissionById:', err.message);
-    return res.status(500).json({ message: 'Lỗi server' });
+    console.error('deleteSubmission:', err.message);
+    return res.status(500).json({ message: 'Lỗi server khi xóa bài làm' });
   }
 };

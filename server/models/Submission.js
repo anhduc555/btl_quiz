@@ -3,25 +3,35 @@ const mongoose = require('mongoose');
 const answerSchema = new mongoose.Schema(
   {
     question: { type: mongoose.Schema.Types.ObjectId, ref: 'Question', required: true },
-    selected: { type: Number, required: true, min: 0, max: 3 }, // chỉ số đáp án 0-3, khớp Question.correctIndex
-    isCorrect: { type: Boolean, required: true },
+    // null = chưa trả lời; 0-3 = chỉ số đáp án, khớp Question.correctIndex
+    selectedIndex: {
+      type: Number,
+      default: null,
+      validate: {
+        validator: (v) => v === null || (Number.isInteger(v) && v >= 0 && v <= 3),
+        message: 'selectedIndex phải là null hoặc số nguyên từ 0 đến 3',
+      },
+    },
   },
   { _id: false }
 );
 
 const submissionSchema = new mongoose.Schema(
   {
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     exam: { type: mongoose.Schema.Types.ObjectId, ref: 'Exam', required: true },
-    student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     answers: { type: [answerSchema], default: [] },
-    correctCount: { type: Number, required: true, min: 0 },
-    totalQuestions: { type: Number, required: true, min: 0 },
-    score: { type: Number, required: true, min: 0, max: 10 }, // thang điểm 10
-    submittedAt: { type: Date, default: Date.now },
+    score: { type: Number, default: 0, min: 0, max: 10 }, // thang điểm 10
+    correctCount: { type: Number, default: 0, min: 0 },
+    total: { type: Number, required: true, min: 1 }, // tổng câu của đề lúc bắt đầu
+    status: { type: String, enum: ['in_progress', 'submitted'], default: 'in_progress' },
+    startedAt: { type: Date, default: Date.now },
+    submittedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
-submissionSchema.index({ exam: 1, student: 1 });
+// Mỗi user chỉ có một lần làm cho mỗi đề (MVP không có retake)
+submissionSchema.index({ user: 1, exam: 1 }, { unique: true });
 
 module.exports = mongoose.model('Submission', submissionSchema);

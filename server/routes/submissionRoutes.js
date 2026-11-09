@@ -4,9 +4,14 @@ const ctrl = require('../controllers/submissionController');
 
 const router = express.Router();
 
-router.post('/', protect, authorize('student'), ctrl.submitExam);
-router.get('/me', protect, authorize('student'), ctrl.getMySubmissions);
-router.get('/exam/:examId', protect, authorize('teacher'), ctrl.getExamSubmissions);
-router.get('/:id', protect, ctrl.getSubmissionById);
+router.use(protect);
+
+router.post('/start', authorize('student'), ctrl.startSubmission);
+// /my phải khai báo trước /:id để Express không hiểu "my" là ID
+router.get('/my', authorize('student'), ctrl.getMySubmissions);
+router.get('/:id', ctrl.getSubmissionById);
+router.put('/:id', authorize('student'), ctrl.saveDraft);
+router.post('/:id/submit', authorize('student'), ctrl.submitSubmission);
+router.delete('/:id', ctrl.deleteSubmission);
 
 module.exports = router;
