@@ -10,8 +10,10 @@ const ExamList = () => {
   useEffect(() => {
     const fetchExams = async () => {
       try {
-        const response = await getExams();
-        setExams(response.data);
+        setLoading(true);
+        const res = await getExams();
+        // LẤY MẢNG TỪ res.data.items THEO CHUẨN API
+        setExams(res.data.items || res.data || []); 
       } catch (error) {
         console.error('Lỗi khi tải danh sách đề thi:', error);
       } finally {
@@ -21,6 +23,7 @@ const ExamList = () => {
     fetchExams();
   }, []);
 
+  
   return (
     <div className="p-6 max-w-5xl mx-auto text-white">
       <h2 className="text-2xl font-bold mb-4 text-center">Danh sách Đề thi</h2>
