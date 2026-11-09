@@ -20,7 +20,8 @@ const ExamForm = () => {
     const fetchQuestions = async () => {
       try {
         const res = await getQuestions();
-        setAvailableQuestions(res.data);
+        // TV-A trả về dạng { items, total, page }
+        setAvailableQuestions(res.data.items || res.data || []);
       } catch (error) {
         console.error('Lỗi khi tải câu hỏi:', error);
       } finally {
