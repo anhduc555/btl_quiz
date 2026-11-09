@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { protect, authorize } = require('../middleware/auth');
 const {
   getQuestions,
   getSubjects,
@@ -8,7 +9,8 @@ const {
   deleteQuestion,
 } = require('../controllers/questionController');
 
-// Giai đoạn 7: gắn protect và authorize('teacher') tại đây.
+router.use(protect, authorize('teacher'));
+
 router.get('/subjects', getSubjects);
 router.get('/', getQuestions);
 router.get('/:id', getQuestion);
