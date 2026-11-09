@@ -21,6 +21,7 @@ export default function Navbar() {
       ]
     : user.role === 'teacher'
       ? [
+          { to: '/teacher/exams', label: 'Đề thi' }, // Thêm nút Đề thi 
           { to: '/teacher/questions', label: 'Câu hỏi' },
           { to: '/teacher/users', label: 'Người dùng' },
           { to: '/profile', label: 'Hồ sơ' },
