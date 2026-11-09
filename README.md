@@ -2,6 +2,35 @@
 
 Hướng dẫn này giúp thành viên clone dự án, cấu hình môi trường riêng, chạy frontend/backend và tiếp tục làm phần được phân công. Hãy làm theo thứ tự; đặc biệt, mỗi người phải tự tạo `.env` trên máy mình và không commit các giá trị bí mật.
 
+## Cập nhật tiến trình ngày 09/11/2026
+
+### Phần DANQ-07 (TV-A): ngân hàng câu hỏi
+
+Lịch sử commit tính năng của DANQ-07 trên nhánh `feature/questions-api`:
+
+| Commit | Nội dung |
+|---|---|
+| `c937a9e` | Tạo schema câu hỏi và seed 30 câu hỏi thuộc ba môn, kèm lệnh chạy seed. |
+| `93857fc` | Hoàn thiện API CRUD, giao diện danh sách và form câu hỏi; thêm lọc môn học, phân trang và tích hợp route. |
+| `f76ff4e` | Gắn `protect` và `authorize('teacher')` cho toàn bộ route `/api/questions`. |
+
+- API ngân hàng câu hỏi hỗ trợ lọc, phân trang, xem chi tiết, thêm, sửa và xóa; kiểm tra dữ liệu ở phía server.
+- Giao diện giảng viên có danh sách, lọc môn, phân trang, form thêm/sửa và xác nhận trước khi xóa.
+- Route ngân hàng câu hỏi yêu cầu đăng nhập bằng tài khoản teacher. Sinh viên không thể gọi API này để nhận `correctIndex`; khi tích hợp luồng đề thi/bài thi, API dành cho sinh viên phải trả câu hỏi đã lọc, không chứa đáp án đúng.
+- Tiến độ kiểm tra trước đó được ghi trong `QUESTION_BANK_PROGRESS.md`. Cần kiểm tra lại luồng tích hợp trên môi trường chung.
+
+### Việc còn lại khi tích hợp
+
+- Kiểm tra response của API đề thi/bài làm để bảo đảm không lộ `correctIndex` cho sinh viên.
+- Kiểm tra hành vi xóa câu hỏi đang được đề thi sử dụng. Guard hiện tại chỉ kiểm tra khi model `Exam` đã được nạp; repository hiện chưa có model/route đề thi.
+- Chạy lại kiểm thử CRUD và phân quyền sau khi tích hợp các phần của nhóm.
+
+### Trạng thái Git
+
+- Ba commit tính năng ở trên đã có trên `feature/questions-api`, nhánh đang theo dõi `origin/feature/questions-api`.
+- `feature/questions-api` chưa được merge vào `main` tại thời điểm cập nhật; giữ quy trình review/PR của nhóm trước khi tích hợp.
+- Các commit ghi nhận phiên làm việc tự động không được tính là commit chức năng trong báo cáo này.
+
 ## Cập nhật tiến trình ngày 08/11/2026
 
 ### Phần LÊ ANH ĐỨC: tài khoản, đăng nhập và khung dự án
