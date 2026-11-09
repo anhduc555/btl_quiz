@@ -7,6 +7,11 @@ import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
 import UserManagePage from './pages/UserManagePage';
 
+// Import 3 file thuộc Phần 3 của bạn:
+import ExamList from './pages/ExamList';
+import ExamForm from './pages/ExamForm';
+import ExamDetail from './pages/ExamDetail';
+
 const Placeholder = ({ name }) => (
   <div className='p-6'>{name} (đang làm)</div>
 );
@@ -20,10 +25,11 @@ export default function App() {
           <Route path='/register' element={<RegisterPage />} />
 
           <Route element={<Layout />}>
+            {/* --- PHẦN CỦA HỌC SINH --- */}
             <Route
               path='/exams'
               element={
-                <ProtectedRoute>
+                <ProtectedRoute roles={['student']}>
                   <Placeholder name='StudentExamListPage' />
                 </ProtectedRoute>
               }
@@ -36,6 +42,8 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+
+            {/* --- PHẦN CỦA GIÁO VIÊN --- */}
             <Route
               path='/teacher/users'
               element={
@@ -49,6 +57,32 @@ export default function App() {
               element={
                 <ProtectedRoute roles={['teacher']}>
                   <Placeholder name='QuestionListPage' />
+                </ProtectedRoute>
+              }
+            />
+            
+            {/* Phần 3: Tạo đề thi của Nhân */}
+            <Route
+              path='/teacher/exams'
+              element={
+                <ProtectedRoute roles={['teacher']}>
+                  <ExamList />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/teacher/exams/create'
+              element={
+                <ProtectedRoute roles={['teacher']}>
+                  <ExamForm />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/teacher/exams/:id'
+              element={
+                <ProtectedRoute roles={['teacher']}>
+                  <ExamDetail />
                 </ProtectedRoute>
               }
             />
