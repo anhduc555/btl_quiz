@@ -22,3 +22,9 @@ export const getExamById = (id) => {
 export const createExam = (examData) => {
   return api.post('/exams', examData);
 };
+
+
+// Thêm hàm này để lấy toàn bộ danh sách đề thi
+export const getExams = async () => {
+  return await api.get('/exams'); 
+};

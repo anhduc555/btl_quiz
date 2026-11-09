@@ -14,7 +14,10 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
 // Các bạn khác thêm dòng app.use của mình tại đây:
-// app.use('/api/questions', require('./routes/questionRoutes'));
+
+// Đã mở khóa route questions
+app.use('/api/questions', require('./routes/questionRoutes')); 
+
 app.use('/api/exams', require('./routes/examRoutes'));
 // app.use('/api/submissions', require('./routes/submissionRoutes'));
 

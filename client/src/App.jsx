@@ -6,11 +6,14 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
 import UserManagePage from './pages/UserManagePage';
+import QuestionListPage from './pages/QuestionListPage';
+
 
 // Import 3 file thuộc Phần 3 của bạn:
 import ExamList from './pages/ExamList';
 import ExamForm from './pages/ExamForm';
 import ExamDetail from './pages/ExamDetail';
+
 
 const Placeholder = ({ name }) => (
   <div className='p-6'>{name} (đang làm)</div>
@@ -45,10 +48,10 @@ export default function App() {
 
             {/* --- PHẦN CỦA GIÁO VIÊN --- */}
             <Route
-              path='/teacher/users'
+              path='/teacher/questions'
               element={
                 <ProtectedRoute roles={['teacher']}>
-                  <UserManagePage />
+                  <QuestionListPage />
                 </ProtectedRoute>
               }
             />

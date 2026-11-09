@@ -3,7 +3,8 @@ const Exam = require('../models/exam');
 
 exports.getAllExams = async (req, res) => {
   try {
-    const exams = await Exam.find().populate('questions');
+    // Chỉ lấy thông tin cơ bản của đề thi, KHÔNG dùng populate ở đây để tránh lỗi
+    const exams = await Exam.find();
     res.status(200).json(exams);
   } catch (error) {
     res.status(500).json({ message: 'Lỗi khi lấy danh sách đề thi', error });

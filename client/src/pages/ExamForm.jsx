@@ -1,100 +1,116 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createExam } from '../services/examService';
-import api from '../services/api'; // Import để gọi thử API lấy câu hỏi
+import { getQuestions } from '../services/questionService'; // Gọi API lấy câu hỏi thật
 
 const ExamForm = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     title: '',
     subject: '',
-    duration: '',
-    status: 'nháp',
-    questions: []
+    duration: 60,
+    questions: [], // Mảng này sẽ chứa ID của các câu hỏi được tick chọn
+    status: 'draft'
   });
   const [availableQuestions, setAvailableQuestions] = useState([]);
+  const [loading, setLoading] = useState(true);
 
+  // Tự động kéo Ngân hàng câu hỏi từ DB về khi mở trang
   useEffect(() => {
-    // Lấy câu hỏi từ Database để hiển thị ra checkbox
     const fetchQuestions = async () => {
       try {
-        const res = await api.get('/questions');
+        const res = await getQuestions();
         setAvailableQuestions(res.data);
       } catch (error) {
-        console.log('Chưa có câu hỏi trong DB:', error);
-        // Dữ liệu giả lập để bạn test UI checkbox khi TV-A chưa làm xong phần câu hỏi
-        setAvailableQuestions([
-          { _id: '60d5ec49f1b2c8b1f8e3e1a1', content: 'Câu 1: React là thư viện của công ty nào?' },
-          { _id: '60d5ec49f1b2c8b1f8e3e1a2', content: 'Câu 2: MongoDB thuộc loại CSDL nào?' }
-        ]);
+        console.error('Lỗi khi tải câu hỏi:', error);
+      } finally {
+        setLoading(false);
       }
     };
     fetchQuestions();
   }, []);
 
-  const handleCheckboxChange = (id) => {
+  // Xử lý khi tick/bỏ tick checkbox
+  const handleCheckboxChange = (questionId) => {
     setFormData((prev) => {
-      const isSelected = prev.questions.includes(id);
+      const isSelected = prev.questions.includes(questionId);
       if (isSelected) {
-        return { ...prev, questions: prev.questions.filter((qId) => qId !== id) };
+        return { ...prev, questions: prev.questions.filter(id => id !== questionId) };
       } else {
-        return { ...prev, questions: [...prev.questions, id] };
+        return { ...prev, questions: [...prev.questions, questionId] };
       }
     });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (formData.questions.length === 0) {
+      alert('Vui lòng chọn ít nhất 1 câu hỏi cho đề thi!');
+      return;
+    }
+    
     try {
       await createExam(formData);
       alert('Tạo đề thi thành công!');
-      navigate('/teacher/exams'); // Quay lại trang danh sách
+      navigate('/teacher/exams'); // Quay về trang danh sách
     } catch (error) {
       alert('Lỗi: ' + (error.response?.data?.message || 'Không thể tạo đề thi'));
     }
   };
 
   return (
-    <div className="p-6 max-w-2xl mx-auto mt-8 bg-white shadow-md rounded-lg">
-      <h2 className="text-2xl font-bold mb-6 border-b pb-2">Tạo Đề Thi Mới</h2>
-      <form onSubmit={handleSubmit} className="space-y-5">
+    <div className="p-6 max-w-3xl mx-auto text-white">
+      <h2 className="text-2xl font-bold mb-4 border-b border-gray-600 pb-2">Tạo Đề Thi HSA Mới</h2>
+      <form onSubmit={handleSubmit} className="space-y-4 bg-gray-800 p-6 rounded-lg shadow-lg">
         <div>
-          <label className="block font-medium mb-1">Tên đề thi</label>
-          <input type="text" required className="w-full border border-gray-300 p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none"
-            value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} />
+          <label className="block mb-1">Tên đề thi</label>
+          <input type="text" className="w-full p-2 bg-gray-700 rounded" required 
+            value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} placeholder="VD: Đề thi thử HSA lần 1..." />
         </div>
-        
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block font-medium mb-1">Môn học</label>
-            <input type="text" required className="w-full border border-gray-300 p-2 rounded outline-none"
-              value={formData.subject} onChange={(e) => setFormData({...formData, subject: e.target.value})} />
+        <div className="flex gap-4">
+          <div className="flex-1">
+            <label className="block mb-1">Môn học</label>
+            <input type="text" className="w-full p-2 bg-gray-700 rounded" required 
+              value={formData.subject} onChange={e => setFormData({...formData, subject: e.target.value})} />
           </div>
-          <div>
-            <label className="block font-medium mb-1">Thời gian (phút)</label>
-            <input type="number" required min="1" className="w-full border border-gray-300 p-2 rounded outline-none"
-              value={formData.duration} onChange={(e) => setFormData({...formData, duration: Number(e.target.value)})} />
+          <div className="flex-1">
+            <label className="block mb-1">Thời gian (phút)</label>
+            <input type="number" className="w-full p-2 bg-gray-700 rounded" required min="1"
+              value={formData.duration} onChange={e => setFormData({...formData, duration: Number(e.target.value)})} />
           </div>
         </div>
 
+        {/* Khu vực danh sách checkbox câu hỏi thật */}
         <div>
-          <label className="block font-medium mb-2 text-red-600">Chọn câu hỏi (Yêu cầu ít nhất 1 câu)</label>
-          <div className="border border-gray-300 p-4 rounded max-h-60 overflow-y-auto bg-gray-50 space-y-3">
-            {availableQuestions.length === 0 ? <p className="text-gray-500 text-sm">Không có câu hỏi nào khả dụng.</p> : null}
-            {availableQuestions.map((q) => (
-              <label key={q._id} className="flex items-start space-x-3 cursor-pointer hover:bg-gray-100 p-1 rounded">
-                <input type="checkbox"
-                  checked={formData.questions.includes(q._id)}
-                  onChange={() => handleCheckboxChange(q._id)}
-                  className="w-5 h-5 mt-0.5 cursor-pointer" />
-                <span className="text-gray-700">{q.content}</span>
-              </label>
-            ))}
-          </div>
+          <label className="block mb-2 font-bold text-lg border-b border-gray-600 pb-2 mt-4">
+            Chọn câu hỏi từ Ngân hàng (Đã chọn {formData.questions.length})
+          </label>
+          {loading ? (
+            <p className="text-gray-400">Đang tải ngân hàng câu hỏi...</p>
+          ) : availableQuestions.length === 0 ? (
+            <p className="text-red-400">Ngân hàng câu hỏi đang trống. Hãy thêm câu hỏi trước!</p>
+          ) : (
+            <div className="space-y-2 max-h-60 overflow-y-auto p-3 bg-gray-900 rounded border border-gray-700">
+              {availableQuestions.map((q, index) => (
+                <label key={q._id} className="flex items-start gap-3 p-2 hover:bg-gray-700 rounded cursor-pointer transition">
+                  <input 
+                    type="checkbox" 
+                    className="mt-1 w-4 h-4 cursor-pointer"
+                    checked={formData.questions.includes(q._id)}
+                    onChange={() => handleCheckboxChange(q._id)}
+                  />
+                  <div>
+                    <p className="font-medium text-gray-200">Câu {index + 1}: {q.content}</p>
+                    <p className="text-sm text-gray-400">Môn: {q.subject}</p>
+                  </div>
+                </label>
+              ))}
+            </div>
+          )}
         </div>
 
-        <button type="submit" className="w-full bg-blue-600 text-white font-semibold py-2.5 rounded hover:bg-blue-700 transition">
-          Lưu Đề Thi
+        <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 p-3 rounded font-bold transition mt-4">
+          + Lưu Đề Thi
         </button>
       </form>
     </div>
