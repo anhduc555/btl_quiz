@@ -1,115 +1,283 @@
-import { useState, useEffect } from 'react';
-import { getQuestions, createQuestion } from '../services/questionService';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import Pagination from '../components/Pagination';
+import {
+  deleteQuestion,
+  getQuestions,
+  getSubjects,
+} from '../services/questionService';
 
-const QuestionListPage = () => {
-  const [questions, setQuestions] = useState([]);
-  const [formData, setFormData] = useState({
-    content: '',
-    options: ['', '', '', ''],
-    correctAnswer: '',
-    subject: 'Toán',
-    explanation: ''
-  });
+const PAGE_LIMIT = 10;
+
+const getQuestionId = (question) => question.id || question._id;
+
+const getDifficultyLabel = (difficulty) => ({
+  easy: 'Dễ',
+  medium: 'Trung bình',
+  hard: 'Khó',
+}[difficulty] || difficulty);
+
+export default function QuestionListPage() {
+  const location = useLocation();
+  const [items, setItems] = useState([]);
+  const [subjects, setSubjects] = useState([]);
+  const [subject, setSubject] = useState('');
+  const [page, setPage] = useState(1);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState('');
+  const [error, setError] = useState('');
+  const [subjectsError, setSubjectsError] = useState('');
+  const [message, setMessage] = useState(location.state?.message || '');
 
   useEffect(() => {
-    loadQuestions();
+    let active = true;
+
+    getQuestions({ subject, page, limit: PAGE_LIMIT })
+      .then(({ data }) => {
+        if (!active) return;
+        setItems(data.items);
+        setTotal(data.total);
+        setError('');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err.response?.data?.message || 'Không tải được danh sách câu hỏi.',
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [page, refreshVersion, subject]);
+
+  useEffect(() => {
+    getSubjects()
+      .then(({ data }) => setSubjects(data))
+      .catch((err) => {
+        setSubjectsError(
+          err.response?.data?.message || 'Không tải được danh sách môn học.',
+        );
+      });
   }, []);
 
-  const loadQuestions = async () => {
-    try {
-      const res = await getQuestions();
-      setQuestions(res.data);
-    } catch (error) {
-      console.error('Lỗi tải câu hỏi:', error);
-    }
+  const handleSubjectChange = (event) => {
+    setLoading(true);
+    setSubject(event.target.value);
+    setPage(1);
   };
 
-  const handleOptionChange = (index, value) => {
-    const newOptions = [...formData.options];
-    newOptions[index] = value;
-    setFormData({ ...formData, options: newOptions });
-  };
+  const handleDelete = async (question) => {
+    const confirmed = window.confirm(
+      'Bạn có chắc muốn xóa câu hỏi này? Thao tác này không thể hoàn tác.',
+    );
+    if (!confirmed) return;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+    const id = getQuestionId(question);
+    setDeletingId(id);
+    setError('');
+    setMessage('');
+
     try {
-      await createQuestion(formData);
-      alert('Thêm câu hỏi HSA thành công!');
-      // Xóa trắng form sau khi thêm
-      setFormData({ content: '', options: ['', '', '', ''], correctAnswer: '', subject: 'Toán', explanation: '' });
-      loadQuestions();
-    } catch (error) {
-      alert('Lỗi: ' + (error.response?.data?.message || 'Không thể thêm câu hỏi'));
+      await deleteQuestion(id);
+      setMessage('Đã xóa câu hỏi.');
+      setLoading(true);
+
+      if (items.length === 1 && page > 1) {
+        setPage((currentPage) => currentPage - 1);
+      } else {
+        setRefreshVersion((currentVersion) => currentVersion + 1);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Không xóa được câu hỏi.');
+    } finally {
+      setDeletingId('');
     }
   };
 
   return (
-    <div className="p-6 max-w-6xl mx-auto text-white flex gap-6">
-      {/* Cột trái: Form nhập câu hỏi */}
-      <div className="w-1/3 bg-gray-800 p-4 rounded-lg h-fit">
-        <h3 className="text-xl font-bold mb-4 border-b border-gray-600 pb-2">Thêm câu hỏi mới</h3>
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div>
-            <label className="block text-sm mb-1">Môn học</label>
-            <input type="text" className="w-full p-2 bg-gray-700 rounded" value={formData.subject} onChange={(e) => setFormData({...formData, subject: e.target.value})} required />
-          </div>
-          <div>
-            <label className="block text-sm mb-1">Nội dung câu hỏi</label>
-            <textarea className="w-full p-2 bg-gray-700 rounded h-24" value={formData.content} onChange={(e) => setFormData({...formData, content: e.target.value})} required placeholder="VD: Đạo hàm của hàm số..." />
-          </div>
-          
-          <div className="space-y-2">
-            <label className="block text-sm">4 Đáp án (A, B, C, D)</label>
-            {['A', 'B', 'C', 'D'].map((label, index) => (
-              <div key={label} className="flex items-center gap-2">
-                <span className="font-bold">{label}:</span>
-                <input type="text" className="flex-1 p-2 bg-gray-700 rounded" value={formData.options[index]} onChange={(e) => handleOptionChange(index, e.target.value)} required />
-              </div>
-            ))}
-          </div>
-
-          <div>
-            <label className="block text-sm mb-1">Chọn đáp án đúng</label>
-            <select className="w-full p-2 bg-gray-700 rounded" value={formData.correctAnswer} onChange={(e) => setFormData({...formData, correctAnswer: e.target.value})} required>
-              <option value="">-- Chọn đáp án đúng --</option>
-              {formData.options.map((opt, i) => opt && (
-                <option key={i} value={opt}>Đáp án {['A', 'B', 'C', 'D'][i]}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm mb-1">Lời giải chi tiết (không bắt buộc)</label>
-            <textarea className="w-full p-2 bg-gray-700 rounded h-16" value={formData.explanation} onChange={(e) => setFormData({...formData, explanation: e.target.value})} />
-          </div>
-
-          <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 p-2 rounded font-bold transition">
-            + Lưu Câu Hỏi
-          </button>
-        </form>
-      </div>
-
-      {/* Cột phải: Danh sách câu hỏi */}
-      <div className="w-2/3 bg-gray-800 p-4 rounded-lg">
-        <h3 className="text-xl font-bold mb-4 border-b border-gray-600 pb-2">Ngân hàng câu hỏi ({questions.length})</h3>
-        <div className="space-y-3 max-h-[600px] overflow-y-auto">
-          {questions.length === 0 ? <p className="text-gray-400">Chưa có câu hỏi nào.</p> : null}
-          {questions.map((q, index) => (
-            <div key={q._id} className="p-3 bg-gray-700 rounded border border-gray-600">
-              <p className="font-bold mb-2">Câu {index + 1}: {q.content}</p>
-              <div className="grid grid-cols-2 gap-2 text-sm text-gray-300">
-                {q.options.map((opt, i) => (
-                  <div key={i} className={opt === q.correctAnswer ? "text-green-400 font-bold" : ""}>
-                    {['A', 'B', 'C', 'D'][i]}. {opt} {opt === q.correctAnswer && " (Đúng)"}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+    <section
+      className='mx-auto my-6 w-full max-w-6xl text-left sm:my-10'
+      style={{ textAlign: 'left' }}
+      aria-labelledby='question-list-title'
+    >
+      <header className='mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between'>
+        <div>
+          <p className='mb-1 text-sm font-semibold uppercase tracking-wide text-blue-700'>
+            Khu vực giảng viên
+          </p>
+          <h1
+            id='question-list-title'
+            className='text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl'
+            style={{ margin: 0, fontSize: 'clamp(1.875rem, 4vw, 2.25rem)' }}
+          >
+            Ngân hàng câu hỏi
+          </h1>
+          <p className='mt-2 text-sm text-slate-600'>
+            Quản lý câu hỏi và lựa chọn dùng trong các đề thi.
+          </p>
         </div>
-      </div>
-    </div>
-  );
-};
+        <Link
+          className='inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 font-semibold text-white no-underline transition hover:bg-blue-700'
+          to='/teacher/questions/new'
+        >
+          Thêm câu hỏi
+        </Link>
+      </header>
 
-export default QuestionListPage;
+      {message && (
+        <p className='mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800' role='status'>
+          {message}
+        </p>
+      )}
+      {error && (
+        <div className='mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700' role='alert'>
+          <span>{error}</span>
+          <button
+            className='font-semibold underline'
+            type='button'
+            onClick={() => {
+              setLoading(true);
+              setRefreshVersion((currentVersion) => currentVersion + 1);
+            }}
+          >
+            Thử lại
+          </button>
+        </div>
+      )}
+      {subjectsError && (
+        <p className='mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800' role='alert'>
+          {subjectsError}
+        </p>
+      )}
+
+      <div className='mb-4 flex flex-col gap-2 sm:max-w-sm'>
+        <label className='text-sm font-semibold text-slate-800' htmlFor='question-subject-filter'>
+          Lọc theo môn học
+        </label>
+        <select
+          id='question-subject-filter'
+          className='min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
+          value={subject}
+          onChange={handleSubjectChange}
+        >
+          <option value=''>Tất cả môn học</option>
+          {subjects.map((item) => (
+            <option key={item} value={item}>{item}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className='overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm'>
+        {loading ? (
+          <p className='p-8 text-center text-slate-600' role='status'>
+            Đang tải câu hỏi…
+          </p>
+        ) : items.length === 0 ? (
+          <p className='p-8 text-center text-slate-600'>
+            {error ? 'Chưa thể hiển thị danh sách câu hỏi.' : 'Chưa có câu hỏi nào.'}
+          </p>
+        ) : (
+          <>
+            <div className='hidden overflow-x-auto md:block'>
+              <table className='w-full border-collapse text-left text-sm'>
+                <thead className='bg-slate-50 text-xs uppercase tracking-wide text-slate-600'>
+                  <tr>
+                    <th className='px-4 py-3 font-semibold' scope='col'>Nội dung</th>
+                    <th className='px-4 py-3 font-semibold' scope='col'>Môn</th>
+                    <th className='px-4 py-3 font-semibold' scope='col'>Độ khó</th>
+                    <th className='px-4 py-3 text-right font-semibold' scope='col'>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className='divide-y divide-slate-100'>
+                  {items.map((question) => {
+                    const id = getQuestionId(question);
+                    return (
+                      <tr key={id} className='align-top hover:bg-slate-50/70'>
+                        <td className='max-w-xl px-4 py-4 text-slate-800'>
+                          <p className='line-clamp-2'>{question.content}</p>
+                        </td>
+                        <td className='px-4 py-4 text-slate-600'>{question.subject}</td>
+                        <td className='px-4 py-4 text-slate-600'>
+                          {getDifficultyLabel(question.difficulty)}
+                        </td>
+                        <td className='px-4 py-4'>
+                          <div className='flex justify-end gap-2'>
+                            <Link
+                              className='rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 no-underline hover:bg-slate-100'
+                              to={`/teacher/questions/${id}/edit`}
+                            >
+                              Sửa
+                            </Link>
+                            <button
+                              className='rounded-md border border-red-200 px-3 py-1.5 font-medium text-red-700 hover:bg-red-50 disabled:opacity-60'
+                              type='button'
+                              disabled={deletingId === id}
+                              onClick={() => handleDelete(question)}
+                            >
+                              {deletingId === id ? 'Đang xóa…' : 'Xóa'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className='space-y-3 p-3 md:hidden'>
+              {items.map((question) => {
+                const id = getQuestionId(question);
+                return (
+                  <article className='rounded-xl border border-slate-200 p-4' key={id}>
+                    <h2 className='break-words text-base font-semibold text-slate-900'>
+                      {question.content}
+                    </h2>
+                    <p className='mt-2 text-sm text-slate-600'>{question.subject}</p>
+                    <p className='mt-1 text-sm text-slate-600'>
+                      Độ khó: {getDifficultyLabel(question.difficulty)}
+                    </p>
+                    <div className='mt-4 flex gap-2'>
+                      <Link
+                        className='min-h-10 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 no-underline'
+                        to={`/teacher/questions/${id}/edit`}
+                      >
+                        Sửa
+                      </Link>
+                      <button
+                        className='min-h-10 rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-700 disabled:opacity-60'
+                        type='button'
+                        disabled={deletingId === id}
+                        onClick={() => handleDelete(question)}
+                      >
+                        {deletingId === id ? 'Đang xóa…' : 'Xóa'}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+
+      {!loading && !error && (
+        <Pagination
+          page={page}
+          total={total}
+          limit={PAGE_LIMIT}
+          onPageChange={(nextPage) => {
+            setLoading(true);
+            setPage(nextPage);
+          }}
+        />
+      )}
+    </section>
+  );
+}
