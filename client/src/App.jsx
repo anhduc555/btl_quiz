@@ -6,6 +6,10 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
 import UserManagePage from './pages/UserManagePage';
+import StudentExamListPage from './pages/StudentExamListPage';
+import ExamTakingPage from './pages/ExamTakingPage';
+import ExamResultPage from './pages/ExamResultPage';
+import SubmissionHistoryPage from './pages/SubmissionHistoryPage';
 
 const Placeholder = ({ name }) => (
   <div className='p-6'>{name} (đang làm)</div>
@@ -23,8 +27,32 @@ export default function App() {
             <Route
               path='/exams'
               element={
+                <ProtectedRoute roles={['student']}>
+                  <StudentExamListPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/exams/:examId/take'
+              element={
+                <ProtectedRoute roles={['student']}>
+                  <ExamTakingPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/submissions/history'
+              element={
+                <ProtectedRoute roles={['student']}>
+                  <SubmissionHistoryPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/submissions/:id'
+              element={
                 <ProtectedRoute>
-                  <Placeholder name='StudentExamListPage' />
+                  <ExamResultPage />
                 </ProtectedRoute>
               }
             />
