@@ -11,16 +11,26 @@ try {
 exports.getAllExams = async (req, res) => {
   try {
     const filter = {};
-    // Nếu là học sinh, chỉ lấy đề thi đã xuất bản (published)
     if (req.user && req.user.role === 'student') {
       filter.status = 'published';
     } else if (req.user && req.user.role === 'teacher') {
-      // Giáo viên xem danh sách đề của chính mình
       filter.createdBy = req.user._id;
     }
-
+    
     const exams = await Exam.find(filter).select('-__v');
-    res.status(200).json({ items: exams, total: exams.length });
+    
+    // Đếm questionCount và ẩn mảng questions nếu là student
+    const formattedExams = exams.map(exam => {
+      const examObj = exam.toObject();
+      examObj.questionCount = examObj.questions ? examObj.questions.length : 0;
+      
+      if (req.user && req.user.role === 'student') {
+        delete examObj.questions; // Giấu ID câu hỏi đi theo hợp đồng
+      }
+      return examObj;
+    });
+
+    res.status(200).json({ items: formattedExams, total: formattedExams.length });
   } catch (error) {
     res.status(500).json({ message: 'Lỗi khi lấy danh sách đề thi', error: error.message });
   }

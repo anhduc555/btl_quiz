@@ -1,34 +1,59 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getExams } from '../services/examService';
+import axios from 'axios'; // Import thêm axios để gọi API update status
 
 const ExamList = () => {
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Tự động gọi API lấy danh sách đề thi khi vào trang
+  // Đưa hàm fetchExams ra ngoài useEffect để dễ tái sử dụng
+  const fetchExams = async () => {
+    try {
+      setLoading(true);
+      const res = await getExams();
+      // LẤY MẢNG TỪ res.data.items THEO CHUẨN API
+      setExams(res.data.items || res.data || []); 
+    } catch (error) {
+      console.error('Lỗi khi tải danh sách đề thi:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchExams = async () => {
-      try {
-        setLoading(true);
-        const res = await getExams();
-        // LẤY MẢNG TỪ res.data.items THEO CHUẨN API
-        setExams(res.data.items || res.data || []); 
-      } catch (error) {
-        console.error('Lỗi khi tải danh sách đề thi:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchExams();
   }, []);
 
-  
+  // Hàm xử lý xuất bản đề thi
+  const handlePublish = async (examId) => {
+    if (window.confirm('Bạn có chắc chắn muốn xuất bản đề thi này? Học sinh sẽ có thể thấy và làm bài.')) {
+      try {
+        const token = localStorage.getItem('token'); // Lấy token xác thực của giáo viên
+        // Gọi API cập nhật trạng thái thành published
+        await axios.put(`http://localhost:5000/api/exams/${examId}`, 
+          { status: 'published' },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        
+        alert('Đã xuất bản đề thi thành công!');
+        
+        // Cập nhật lại giao diện ngay lập tức mà không cần load lại trang
+        setExams(exams.map(exam => 
+          exam._id === examId ? { ...exam, status: 'published' } : exam
+        ));
+      } catch (error) {
+        console.error('Lỗi khi xuất bản:', error);
+        alert('Có lỗi xảy ra khi xuất bản đề thi. Vui lòng thử lại.');
+      }
+    }
+  };
+
   return (
     <div className="p-6 max-w-5xl mx-auto text-white">
       <h2 className="text-2xl font-bold mb-4 text-center">Danh sách Đề thi</h2>
       <div className="text-center mb-6">
-        <Link to="/teacher/exams/create" className="text-blue-400 hover:underline text-lg">
+        <Link to="/teacher/exams/create" className="text-blue-400 hover:underline text-lg font-semibold">
           + Tạo đề thi mới
         </Link>
       </div>
@@ -42,15 +67,16 @@ const ExamList = () => {
               <tr className="border-b border-gray-600">
                 <th className="p-3">Tên đề thi</th>
                 <th className="p-3">Môn học</th>
-                <th className="p-3">Thời gian (phút)</th>
-                <th className="p-3">Trạng thái</th>
-                <th className="p-3">Thao tác</th>
+                <th className="p-3 text-center">Số câu hỏi</th> {/* Cột mới theo yêu cầu Đức */}
+                <th className="p-3 text-center">Thời gian</th>
+                <th className="p-3 text-center">Trạng thái</th>
+                <th className="p-3 text-center">Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {exams.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="p-6 text-center text-gray-400 italic">
+                  <td colSpan="6" className="p-6 text-center text-gray-400 italic">
                     Chưa có đề thi nào
                   </td>
                 </tr>
@@ -59,12 +85,26 @@ const ExamList = () => {
                   <tr key={exam._id} className="border-b border-gray-700 hover:bg-gray-700 transition">
                     <td className="p-3 font-medium">{exam.title}</td>
                     <td className="p-3">{exam.subject}</td>
-                    <td className="p-3">{exam.duration}</td>
-                    <td className="p-3 capitalize">{exam.status}</td>
-                    <td className="p-3">
-                      <Link to={`/teacher/exams/${exam._id}`} className="text-blue-400 hover:text-blue-300 hover:underline">
-                        Xem chi tiết
+                    <td className="p-3 text-center text-blue-300 font-bold">{exam.questionCount || 0}</td>
+                    <td className="p-3 text-center">{exam.duration} phút</td>
+                    <td className="p-3 text-center capitalize">
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${exam.status === 'published' ? 'bg-green-600 text-white' : 'bg-gray-500 text-gray-200'}`}>
+                        {exam.status === 'published' ? 'Đã xuất bản' : 'Nháp'}
+                      </span>
+                    </td>
+                    <td className="p-3 text-center">
+                      <Link to={`/teacher/exams/${exam._id}`} className="text-blue-400 hover:text-blue-300 hover:underline mr-4">
+                        Xem
                       </Link>
+                      {/* Nút xuất bản chỉ hiện khi trạng thái là draft */}
+                      {exam.status === 'draft' && (
+                        <button 
+                          onClick={() => handlePublish(exam._id)} 
+                          className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1 rounded text-sm transition shadow"
+                        >
+                          Xuất bản
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))
