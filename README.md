@@ -2,6 +2,27 @@
 
 Hướng dẫn này giúp thành viên clone dự án, cấu hình môi trường riêng, chạy frontend/backend và tiếp tục làm phần được phân công. Hãy làm theo thứ tự; đặc biệt, mỗi người phải tự tạo `.env` trên máy mình và không commit các giá trị bí mật.
 
+## Cập nhật tiến độ ngày 11/11/2026
+
+### Lê Anh Đức (TV-B): hoàn thiện kiểm tra lint phía client
+
+- Tách `AuthContext` và hook `useAuth` thành các module riêng để đáp ứng quy tắc Fast Refresh; cập nhật các trang và component sử dụng hook.
+- Điều chỉnh luồng tải danh sách trong `UserManagePage` để cập nhật trạng thái sau khi API phản hồi, đồng thời giữ chức năng thử tải lại.
+- Chạy `npm run lint` trong `client`: đạt.
+- Chạy `npm run build` trong `client`: đạt.
+- `git diff --check` không còn báo trailing whitespace. Git có thể hiện cảnh báo LF/CRLF trên Windows; cảnh báo này không làm lint hoặc build thất bại.
+
+#### Trạng thái Git
+
+- Thay đổi được commit trên nhánh `fix/lint_anh_duc` với commit `a6755f3` (`fix: resolve frontend lint errors`).
+- Các thay đổi này mới xử lý lint trên phần nền TV-B; cần chạy lại lint sau khi tích hợp các cập nhật mới nhất của TV-C và TV-D.
+
+#### Việc còn lại
+
+- Đồng bộ và kiểm tra các PR hiện tại của TV-C và TV-D sau khi họ cập nhật.
+- Tích hợp trên nhánh kiểm thử rồi chạy lại luồng teacher tạo đề → student làm bài, nộp và xem kết quả/lịch sử.
+- Xác nhận lint/build trên toàn bộ mã nguồn đã tích hợp trước khi đưa kết quả cuối vào `main`.
+
 ## Cập nhật tiến trình ngày 09/11/2026
 
 ### Phần DANQ-07 (TV-A): ngân hàng câu hỏi
