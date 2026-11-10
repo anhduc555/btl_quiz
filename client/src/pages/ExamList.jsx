@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getExams } from '../services/examService';
-import axios from 'axios'; // Import thêm axios để gọi API update status
+import axios from 'axios'; // Import thêm axios để gọi API update/delete status
 
 const ExamList = () => {
   const [exams, setExams] = useState([]);
@@ -49,6 +49,30 @@ const ExamList = () => {
     }
   };
 
+  // Hàm xử lý xóa đề thi (đã tách ra ngoài đúng chuẩn cú pháp)
+  const handleDelete = async (examId) => {
+    if (window.confirm('Bạn có chắc chắn muốn xóa đề thi này không?')) {
+      try {
+        const token = localStorage.getItem('token');
+        await axios.delete(`http://localhost:5000/api/exams/${examId}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        alert('Đã xóa đề thi thành công!');
+        // Xóa đề thi khỏi danh sách hiển thị
+        setExams(exams.filter(exam => exam._id !== examId));
+      } catch (error) {
+        console.error('Lỗi khi xóa:', error);
+        // Bắt đúng mã lỗi 409 từ backend nếu đã có học sinh làm bài
+        if (error.response?.status === 409) {
+          alert('Không thể xóa đề thi đã có học sinh làm bài!');
+        } else {
+          alert('Có lỗi xảy ra khi xóa đề thi. Không đủ quyền hoặc lỗi server.');
+        }
+      }
+    }
+  };
+
   return (
     <div className="p-6 max-w-5xl mx-auto text-white">
       <h2 className="text-2xl font-bold mb-4 text-center">Danh sách Đề thi</h2>
@@ -67,7 +91,7 @@ const ExamList = () => {
               <tr className="border-b border-gray-600">
                 <th className="p-3">Tên đề thi</th>
                 <th className="p-3">Môn học</th>
-                <th className="p-3 text-center">Số câu hỏi</th> {/* Cột mới theo yêu cầu Đức */}
+                <th className="p-3 text-center">Số câu hỏi</th>
                 <th className="p-3 text-center">Thời gian</th>
                 <th className="p-3 text-center">Trạng thái</th>
                 <th className="p-3 text-center">Thao tác</th>
@@ -92,10 +116,11 @@ const ExamList = () => {
                         {exam.status === 'published' ? 'Đã xuất bản' : 'Nháp'}
                       </span>
                     </td>
-                    <td className="p-3 text-center">
-                      <Link to={`/teacher/exams/${exam._id}`} className="text-blue-400 hover:text-blue-300 hover:underline mr-4">
+                    <td className="p-3 text-center flex justify-center items-center gap-2">
+                      <Link to={`/teacher/exams/${exam._id}`} className="text-blue-400 hover:text-blue-300 hover:underline font-medium px-2 py-1">
                         Xem
                       </Link>
+                      
                       {/* Nút xuất bản chỉ hiện khi trạng thái là draft */}
                       {exam.status === 'draft' && (
                         <button 
@@ -105,6 +130,14 @@ const ExamList = () => {
                           Xuất bản
                         </button>
                       )}
+
+                      {/* Nút Xóa luôn hiển thị để đáp ứng đủ tiêu chí CRUD */}
+                      <button 
+                        onClick={() => handleDelete(exam._id)} 
+                        className="bg-red-600 hover:bg-red-500 text-white px-3 py-1 rounded text-sm transition shadow"
+                      >
+                        Xóa
+                      </button>
                     </td>
                   </tr>
                 ))
