@@ -1,12 +1,5 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from 'react';
-
-const AuthContext = createContext(null);
+import { useCallback, useMemo, useState } from 'react';
+import AuthContext from './auth-context';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
@@ -46,15 +39,3 @@ export function AuthProvider({ children }) {
     </AuthContext.Provider>
   );
 }
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error('useAuth must be used inside AuthProvider');
-  }
-
-  return context;
-}
-
-export default AuthContext;

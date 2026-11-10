@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
 import './UserManagePage.css';
 
@@ -20,24 +20,43 @@ export default function UserManagePage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
-  const loadUsers = useCallback(async () => {
+  const fetchUsers = useCallback(async () => {
+    const { data } = await api.get('/users');
+    return Array.isArray(data.items) ? data.items : [];
+  }, []);
+
+  const handleRetry = () => {
     setLoading(true);
     setError('');
 
-    try {
-      const { data } = await api.get('/users');
-      setUsers(Array.isArray(data.items) ? data.items : []);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Không tải được danh sách người dùng.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    fetchUsers()
+      .then(setUsers)
+      .catch((err) => {
+        setError(err.response?.data?.message || 'Không tải được danh sách người dùng.');
+      })
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
-    loadUsers();
-  }, [loadUsers]);
+    let cancelled = false;
 
+    fetchUsers()
+      .then((items) => {
+        if (!cancelled) setUsers(items);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err.response?.data?.message || 'Không tải được danh sách người dùng.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchUsers]);
   const handleDelete = async (targetUser) => {
     const confirmed = window.confirm(
       `Bạn có chắc muốn xóa tài khoản ${targetUser.email}? Thao tác này không thể hoàn tác.`
@@ -82,7 +101,7 @@ export default function UserManagePage() {
         <div className='user-manage__notice user-manage__notice--error' role='alert'>
           <span>{error}</span>
           {!loading && (
-            <button className='user-manage__text-button' type='button' onClick={loadUsers}>
+            <button className='user-manage__text-button' type='button' onClick={handleRetry}>
               Thử lại
             </button>
           )}
