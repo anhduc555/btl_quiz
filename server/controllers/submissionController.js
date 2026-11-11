@@ -139,10 +139,16 @@ exports.saveDraft = async (req, res) => {
     const parsed = parseAnswers((req.body || {}).answers, allowed);
     if (parsed.error) return res.status(400).json({ message: parsed.error });
 
-    submission.answers = mergeAnswers(submission, parsed.map);
-    await submission.save();
+    // Ghi nguyên tử với điều kiện status: 'in_progress'. Nếu submit đã chạy xong giữa lúc
+    // đọc và ghi thì lần lưu nháp này bị từ chối, không thể ghi đè đáp án đã dùng để chấm điểm.
+    const updated = await Submission.findOneAndUpdate(
+      { _id: submission._id, user: req.user._id, status: 'in_progress' },
+      { $set: { answers: mergeAnswers(submission, parsed.map) } },
+      { new: true }
+    );
+    if (!updated) return res.status(400).json({ message: 'Bài làm đã được nộp' });
 
-    return res.status(200).json(toPublic(submission));
+    return res.status(200).json(toPublic(updated));
   } catch (err) {
     console.error('saveDraft:', err.message);
     return res.status(500).json({ message: 'Lỗi server khi lưu bài' });

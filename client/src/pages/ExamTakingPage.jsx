@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
 import { toAnswerPayload, useExamStore } from '../store/examStore';
 
@@ -31,7 +31,10 @@ export default function ExamTakingPage() {
   const answers = useExamStore((s) => s.answers);
   const currentIndex = useExamStore((s) => s.currentIndex);
   const endTime = useExamStore((s) => s.endTime);
-  const { startExam, selectAnswer, goTo, reset } = useExamStore.getState();
+  const startExam = useExamStore((s) => s.startExam);
+  const selectAnswer = useExamStore((s) => s.selectAnswer);
+  const goTo = useExamStore((s) => s.goTo);
+  const reset = useExamStore((s) => s.reset);
 
   const [error, setError] = useState('');
   const [submitError, setSubmitError] = useState('');
@@ -40,8 +43,11 @@ export default function ExamTakingPage() {
   const [now, setNow] = useState(() => Date.now());
 
   const startedFor = useRef(null); // chặn gọi start hai lần (StrictMode)
-  const submittingRef = useRef(false);
+  const submittingRef = useRef(false); // true từ lúc bắt đầu nộp: không lưu nháp nữa
+  const autoSubmitTried = useRef(false); // hết giờ chỉ tự nộp một lần, lỗi thì để người dùng bấm lại
   const lastSavedRef = useRef(null);
+  // Các lần lưu nháp xếp hàng nối đuôi nhau (không bao giờ reject) để không chạy chồng và nộp bài có thể chờ chúng xong
+  const saveChainRef = useRef(Promise.resolve());
 
   // Đã có phiên làm bài hợp lệ của đúng user + đúng đề (ví dụ sau khi reload trang)
   const hasSession = Boolean(submissionId) && storeExamId === examId && storeUserId === user.id;
@@ -65,21 +71,15 @@ export default function ExamTakingPage() {
       });
   }, [examId, hasSession, user.id, reset, startExam]);
 
-  // 2. Đồng hồ: luôn tính từ endTime (= startedAt + duration), không giảm biến local
-  useEffect(() => {
-    if (!hasSession) return undefined;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [hasSession]);
-
-  const remaining = hasSession && endTime ? Math.max(0, endTime - now) : null;
-
-  // 3. Nộp bài (thủ công hoặc khi hết giờ)
+  // 2. Nộp bài (thủ công hoặc khi hết giờ)
   const doSubmit = useCallback(async () => {
     if (submittingRef.current) return;
-    submittingRef.current = true;
+    submittingRef.current = true; // chặn mọi lần lưu nháp mới
     setSubmitting(true);
     setSubmitError('');
+
+    // Chờ lần lưu nháp đang chạy (nếu có) xong rồi mới nộp, tránh lưu nháp ghi chồng sau khi đã nộp
+    await saveChainRef.current;
 
     const { submissionId: id, answers: current } = useExamStore.getState();
 
@@ -99,31 +99,55 @@ export default function ExamTakingPage() {
     }
   }, [navigate, reset]);
 
-  // Hết giờ thì tự nộp
+  // 3. Đồng hồ: luôn tính từ endTime (= startedAt + duration), hết giờ thì tự nộp
   useEffect(() => {
-    if (hasSession && remaining === 0) doSubmit();
-  }, [hasSession, remaining, doSubmit]);
+    if (!hasSession || !endTime) return undefined;
 
-  // 4. Tự lưu nháp sau khi đổi đáp án (debounce)
-  useEffect(() => {
-    if (!hasSession || submittingRef.current) return undefined;
-
-    const snapshot = JSON.stringify(answers);
-    if (snapshot === lastSavedRef.current) return undefined;
-
-    const timer = setTimeout(async () => {
-      setSaveState('saving');
-      try {
-        await api.put(`/submissions/${submissionId}`, { answers: toAnswerPayload(answers) });
-        lastSavedRef.current = snapshot;
-        setSaveState('saved');
-      } catch {
-        setSaveState('error');
+    const tick = () => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= endTime && !autoSubmitTried.current) {
+        autoSubmitTried.current = true;
+        doSubmit();
       }
+    };
+
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [hasSession, endTime, doSubmit]);
+
+  // 4. Tự lưu nháp sau khi đổi đáp án (debounce, các lần lưu xếp hàng)
+  useEffect(() => {
+    if (!hasSession) return undefined;
+    if (JSON.stringify(answers) === lastSavedRef.current) return undefined;
+
+    const timer = setTimeout(() => {
+      if (submittingRef.current) return;
+
+      saveChainRef.current = saveChainRef.current.then(async () => {
+        if (submittingRef.current) return; // nộp bài đã bắt đầu → bỏ qua lần lưu này
+
+        const { submissionId: id, answers: latest } = useExamStore.getState();
+        const snapshot = JSON.stringify(latest);
+        if (snapshot === lastSavedRef.current) return;
+
+        setSaveState('saving');
+        try {
+          await api.put(`/submissions/${id}`, { answers: toAnswerPayload(latest) });
+          lastSavedRef.current = snapshot;
+          setSaveState('saved');
+        } catch {
+          setSaveState('error');
+        }
+      });
     }, 800);
 
     return () => clearTimeout(timer);
-  }, [answers, hasSession, submissionId]);
+  }, [answers, hasSession]);
 
   const handleSubmitClick = () => {
     const unanswered = Object.values(answers).filter((v) => v === null).length;
@@ -150,9 +174,10 @@ export default function ExamTakingPage() {
 
   if (!hasSession) return <p>Đang tải đề thi...</p>;
 
+  const remaining = endTime ? Math.max(0, endTime - now) : 0;
   const question = questions[currentIndex];
   const answeredCount = Object.values(answers).filter((v) => v !== null).length;
-  const lowTime = remaining !== null && remaining <= 60 * 1000;
+  const lowTime = remaining <= 60 * 1000;
 
   return (
     <div className='space-y-4'>
