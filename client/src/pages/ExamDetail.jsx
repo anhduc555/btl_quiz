@@ -38,27 +38,35 @@ const ExamDetail = () => {
       </div>
 
       <div>
-        <h3 className="text-xl font-bold mb-4 border-b border-gray-600 pb-2">
+        <h3 className="text-xl font-bold mb-4 border-b border-gray-600 pb-2 text-center">
           Danh sách câu hỏi ({exam.questions.length} câu)
         </h3>
         
         {exam.questions.length === 0 ? (
-          <p className="text-gray-400 italic">Đề thi này chưa có câu hỏi nào.</p>
+          <p className="text-gray-400 italic text-center">Đề thi này chưa có câu hỏi nào.</p>
         ) : (
           <div className="space-y-4">
             {exam.questions.map((q, index) => (
-              <div key={q._id} className="bg-gray-700 p-4 rounded-lg">
+              <div key={q._id} className="bg-gray-700 p-4 rounded-lg shadow">
                 <p className="font-bold text-lg mb-3">Câu {index + 1}: {q.content}</p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {q.options.map((opt, i) => (
-                    <div key={i} className={`p-2 rounded border ${opt === q.correctAnswer ? 'border-green-500 bg-green-900/30 text-green-300' : 'border-gray-600'}`}>
+                    <div 
+                      key={i} 
+                      /* SỬA CHỖ NÀY: Dùng i === q.correctIndex theo đúng schema của TV-A */
+                      className={`p-3 rounded-md border transition-all ${
+                        i === q.correctIndex 
+                          ? 'border-green-500 bg-green-900/40 text-green-400 font-bold shadow-[0_0_8px_rgba(34,197,94,0.3)]' 
+                          : 'border-gray-600 bg-gray-800'
+                      }`}
+                    >
                       {['A', 'B', 'C', 'D'][i]}. {opt}
                     </div>
                   ))}
                 </div>
                 {q.explanation && (
-                  <div className="mt-3 p-2 bg-gray-800 rounded text-sm text-gray-400">
-                    <strong>Lời giải:</strong> {q.explanation}
+                  <div className="mt-4 p-3 bg-gray-800 border-l-4 border-blue-500 rounded text-sm text-gray-300">
+                    <strong className="text-blue-400">Lời giải:</strong> {q.explanation}
                   </div>
                 )}
               </div>

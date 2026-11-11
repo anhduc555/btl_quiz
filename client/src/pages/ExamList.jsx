@@ -1,18 +1,16 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { getExams } from '../services/examService';
-import axios from 'axios'; // Import thêm axios để gọi API update/delete status
+// SỬA CHỖ NÀY: Import thêm publishExam và deleteExam từ service thay vì dùng axios localhost
+import { getExams, publishExam, deleteExam } from '../services/examService'; 
 
 const ExamList = () => {
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Đưa hàm fetchExams ra ngoài useEffect để dễ tái sử dụng
   const fetchExams = async () => {
     try {
       setLoading(true);
       const res = await getExams();
-      // LẤY MẢNG TỪ res.data.items THEO CHUẨN API
       setExams(res.data.items || res.data || []); 
     } catch (error) {
       console.error('Lỗi khi tải danh sách đề thi:', error);
@@ -25,20 +23,13 @@ const ExamList = () => {
     fetchExams();
   }, []);
 
-  // Hàm xử lý xuất bản đề thi
   const handlePublish = async (examId) => {
     if (window.confirm('Bạn có chắc chắn muốn xuất bản đề thi này? Học sinh sẽ có thể thấy và làm bài.')) {
       try {
-        const token = localStorage.getItem('token'); // Lấy token xác thực của giáo viên
-        // Gọi API cập nhật trạng thái thành published
-        await axios.put(`http://localhost:5000/api/exams/${examId}`, 
-          { status: 'published' },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
+        // SỬA CHỖ NÀY: Dùng hàm publishExam từ service chung của nhóm
+        await publishExam(examId);
         
         alert('Đã xuất bản đề thi thành công!');
-        
-        // Cập nhật lại giao diện ngay lập tức mà không cần load lại trang
         setExams(exams.map(exam => 
           exam._id === examId ? { ...exam, status: 'published' } : exam
         ));
@@ -49,21 +40,16 @@ const ExamList = () => {
     }
   };
 
-  // Hàm xử lý xóa đề thi (đã tách ra ngoài đúng chuẩn cú pháp)
   const handleDelete = async (examId) => {
     if (window.confirm('Bạn có chắc chắn muốn xóa đề thi này không?')) {
       try {
-        const token = localStorage.getItem('token');
-        await axios.delete(`http://localhost:5000/api/exams/${examId}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        // SỬA CHỖ NÀY: Dùng hàm deleteExam từ service chung của nhóm
+        await deleteExam(examId);
         
         alert('Đã xóa đề thi thành công!');
-        // Xóa đề thi khỏi danh sách hiển thị
         setExams(exams.filter(exam => exam._id !== examId));
       } catch (error) {
         console.error('Lỗi khi xóa:', error);
-        // Bắt đúng mã lỗi 409 từ backend nếu đã có học sinh làm bài
         if (error.response?.status === 409) {
           alert('Không thể xóa đề thi đã có học sinh làm bài!');
         } else {
@@ -121,7 +107,13 @@ const ExamList = () => {
                         Xem
                       </Link>
                       
-                      {/* Nút xuất bản chỉ hiện khi trạng thái là draft */}
+                      {/* SỬA CHỖ NÀY: Thêm nút Sửa (chỉ hiện khi là bản nháp) */}
+                      {exam.status === 'draft' && (
+                        <Link to={`/teacher/exams/edit/${exam._id}`} className="text-yellow-400 hover:text-yellow-300 hover:underline font-medium px-2 py-1">
+                          Sửa
+                        </Link>
+                      )}
+                      
                       {exam.status === 'draft' && (
                         <button 
                           onClick={() => handlePublish(exam._id)} 
@@ -131,7 +123,6 @@ const ExamList = () => {
                         </button>
                       )}
 
-                      {/* Nút Xóa luôn hiển thị để đáp ứng đủ tiêu chí CRUD */}
                       <button 
                         onClick={() => handleDelete(exam._id)} 
                         className="bg-red-600 hover:bg-red-500 text-white px-3 py-1 rounded text-sm transition shadow"

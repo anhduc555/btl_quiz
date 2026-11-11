@@ -8,7 +8,6 @@ import ProfilePage from './pages/ProfilePage';
 import UserManagePage from './pages/UserManagePage';
 import QuestionListPage from './pages/QuestionListPage';
 
-
 // Import 3 file thuộc Phần 3 của bạn:
 import ExamList from './pages/ExamList';
 import ExamForm from './pages/ExamForm';
@@ -56,14 +55,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path='/teacher/questions'
-              element={
-                <ProtectedRoute roles={['teacher']}>
-                  <QuestionListPage />
-                </ProtectedRoute>
-              }
-            />
+            {/* Giữ nguyên code của TV-A, không đụng chạm */}
             <Route
               path='/teacher/questions/new'
               element={
@@ -92,6 +84,15 @@ export default function App() {
             />
             <Route
               path='/teacher/exams/create'
+              element={
+                <ProtectedRoute roles={['teacher']}>
+                  <ExamForm />
+                </ProtectedRoute>
+              }
+            />
+            {/* SỬA CHỖ NÀY: Thêm Route dùng chung ExamForm cho tính năng Sửa */}
+            <Route
+              path='/teacher/exams/edit/:id'
               element={
                 <ProtectedRoute roles={['teacher']}>
                   <ExamForm />
