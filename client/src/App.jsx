@@ -7,6 +7,12 @@ import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
 import UserManagePage from './pages/UserManagePage';
 import QuestionListPage from './pages/QuestionListPage';
+
+// Import 3 file thuộc Phần 3 của bạn:
+import ExamList from './pages/ExamList';
+import ExamForm from './pages/ExamForm';
+import ExamDetail from './pages/ExamDetail';
+
 import QuestionFormPage from './pages/QuestionFormPage';
 
 const Placeholder = ({ name }) => (
@@ -22,10 +28,11 @@ export default function App() {
           <Route path='/register' element={<RegisterPage />} />
 
           <Route element={<Layout />}>
+            {/* --- PHẦN CỦA HỌC SINH --- */}
             <Route
               path='/exams'
               element={
-                <ProtectedRoute>
+                <ProtectedRoute roles={['student']}>
                   <Placeholder name='StudentExamListPage' />
                 </ProtectedRoute>
               }
@@ -38,14 +45,8 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path='/teacher/users'
-              element={
-                <ProtectedRoute roles={['teacher']}>
-                  <UserManagePage />
-                </ProtectedRoute>
-              }
-            />
+
+            {/* --- PHẦN CỦA GIÁO VIÊN --- */}
             <Route
               path='/teacher/questions'
               element={
@@ -54,6 +55,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            {/* Giữ nguyên code của TV-A, không đụng chạm */}
             <Route
               path='/teacher/questions/new'
               element={
@@ -67,6 +69,41 @@ export default function App() {
               element={
                 <ProtectedRoute roles={['teacher']}>
                   <QuestionFormPage />
+                </ProtectedRoute>
+              }
+            />
+            
+            {/* Phần 3: Tạo đề thi của Nhân */}
+            <Route
+              path='/teacher/exams'
+              element={
+                <ProtectedRoute roles={['teacher']}>
+                  <ExamList />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/teacher/exams/create'
+              element={
+                <ProtectedRoute roles={['teacher']}>
+                  <ExamForm />
+                </ProtectedRoute>
+              }
+            />
+            {/* SỬA CHỖ NÀY: Thêm Route dùng chung ExamForm cho tính năng Sửa */}
+            <Route
+              path='/teacher/exams/edit/:id'
+              element={
+                <ProtectedRoute roles={['teacher']}>
+                  <ExamForm />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/teacher/exams/:id'
+              element={
+                <ProtectedRoute roles={['teacher']}>
+                  <ExamDetail />
                 </ProtectedRoute>
               }
             />
