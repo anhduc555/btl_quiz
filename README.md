@@ -2,29 +2,75 @@
 
 Hướng dẫn này giúp thành viên clone dự án, cấu hình môi trường riêng, chạy frontend/backend và tiếp tục làm phần được phân công. Hãy làm theo thứ tự; đặc biệt, mỗi người phải tự tạo `.env` trên máy mình và không commit các giá trị bí mật.
 
-## Cập nhật tiến trình ngày 08/11/2026
+## Báo cáo tiến trình ngày 09/11/2026
 
-### Phần LÊ ANH ĐỨC: tài khoản, đăng nhập và khung dự án
+### Nguyễn Hải Đăng (TV-A)
+
+#### Công việc đã hoàn thành
+
+- `f76ff4e`: Gắn `protect` và `authorize('teacher')` cho toàn bộ route `/api/questions`.
+- `165ec3a`: Cập nhật báo cáo tiến trình TV-A trong README.
+
+#### Kết quả kiểm tra
+
+- Mã nguồn route áp dụng middleware cho cả GET, POST, PUT và DELETE. Trong repo chưa có test tự động ghi nhận kiểm tra phân quyền sau thay đổi này.
+
+#### Việc còn lại
+
+- Khi tích hợp API đề thi/bài thi, bảo đảm response cho sinh viên đã loại `correctIndex`.
+- Kiểm tra hành vi xóa câu hỏi đang có trong đề. Guard hiện phụ thuộc model `Exam` đã được nạp; repo hiện chưa có model/route đề thi.
+- Chạy lại kiểm thử CRUD, phân quyền và luồng tích hợp trên môi trường chung.
+
+#### Trạng thái Git tại thời điểm báo cáo
+
+- Các commit trên đã có trên `feature/questions-api`, nhánh đang theo dõi `origin/feature/questions-api`; nhánh chưa được merge vào `main`.
+- README đang có chỉnh sửa cục bộ cho báo cáo theo ngày; phần chỉnh sửa này chưa được commit.
+
+## Báo cáo tiến trình ngày 08/11/2026
+
+### Lê Anh Đức: tài khoản, đăng nhập và khung dự án
 
 - Đã đồng bộ nhánh `main` tới commit `8d9e506`; PR #6 (ngân hàng câu hỏi) và PR #7 (cải thiện chẩn đoán kết nối MongoDB) đã được merge.
 - Đã hoàn thiện `UserManagePage`: tải danh sách người dùng, hiển thị trạng thái tải/lỗi/rỗng, xác nhận trước khi xóa và ngăn tài khoản hiện tại tự xóa.
 - Đã cài Tailwind CSS `4.3.5` cho Vite bằng `@tailwindcss/vite`; người thực hiện đã xác nhận utility styles hoạt động trên trang hồ sơ.
 - Đã kiểm tra thủ công trang quản lý người dùng trên giao diện và xác nhận hoạt động thành công.
 
-### Việc LÊ ANH ĐỨC còn lại
+#### Việc Lê Anh Đức còn lại
 
 - Giới hạn route `/exams` cho vai trò `student`.
 - Kiểm tra giao diện trên màn hình điện thoại, gồm Navbar và trang quản lý người dùng.
 - Tiếp tục tích hợp với API đề thi và bài làm khi NGUYỄN QUÝ NHÂN, ĐẶNG MINH QUANG hoàn thành.
 
-### Trạng thái Git
+#### Trạng thái Git
 
 - Các thay đổi trang quản lý người dùng và cấu hình Tailwind đang ở nhánh `feature/user-management`, chưa commit hoặc push tại thời điểm cập nhật README này.
 - Mỗi thành viên tiếp tục làm trên nhánh riêng; dữ liệu trong database MongoDB riêng của từng thành viên không tự đồng bộ.
 
+### Nguyễn Hải Đăng (TV-A)
+
+#### Công việc đã hoàn thành
+
+- `c937a9e`: Hoàn thiện schema và seed 30 câu hỏi thuộc ba môn; thêm script seed.
+- `93857fc`: Hoàn thiện API CRUD câu hỏi, lọc môn, phân trang và giao diện danh sách/form cho giảng viên.
+
+#### Kết quả kiểm tra
+
+- Theo ghi nhận trong `QUESTION_BANK_PROGRESS.md`, seed đã tạo 30 câu và chạy lặp không tăng số lượng; API được kiểm tra bằng test cô lập và Postman.
+- Build và lint riêng các file client của tính năng đã được kiểm tra; giao diện danh sách/form được xem ở chiều rộng 375px.
+
+#### Việc còn lại
+
+- Gắn xác thực và phân quyền cho các route câu hỏi.
+- Kiểm tra luồng tích hợp với đề thi; xác nhận xóa câu hỏi đang được sử dụng bị chặn đúng cách.
+
+#### Trạng thái Git tại thời điểm báo cáo
+
+- Các thay đổi schema/seed và API/giao diện được ghi trong `c937a9e` và `93857fc` trên nhánh `feature/questions-api`.
+
+
 ## Báo cáo tiến trình ngày 07/11/2026
 
-### Phần LÊ ANH ĐỨC: Tài khoản, đăng nhập và khung dự án
+### Lê Anh Đức: tài khoản, đăng nhập và khung dự án
 
 #### Công việc đã hoàn thành
 
@@ -58,6 +104,26 @@ Hướng dẫn này giúp thành viên clone dự án, cấu hình môi trườn
 #### Trạng thái Git tại thời điểm báo cáo
 
 Mã nguồn trước báo cáo này đã được push lên nhánh `main` trong commit `cc1d042` (`feat: implement account authentication and profile`).
+
+### Nguyễn Hải Đăng (TV-A)
+
+#### Công việc đã hoàn thành
+
+- `868ae1a`: Git ghi nhận baseline dự án gồm 37 file nền tảng như cấu hình React/Vite và Express, xác thực, hồ sơ và README.
+- `c6653e2`: Bắt đầu ngân hàng câu hỏi, thêm model `Question`, 30 câu hỏi seed và lệnh `npm run seed`.
+
+#### Kết quả kiểm tra
+
+- Lịch sử commit xác nhận các file model và seed đã được thêm. Không thấy kết quả chạy seed hoặc kiểm thử được ghi riêng cho ngày này.
+
+#### Việc còn lại
+
+- Hoàn thiện và kiểm tra API CRUD, giao diện ngân hàng câu hỏi, phân quyền và tích hợp với đề thi.
+
+#### Trạng thái Git tại thời điểm báo cáo
+
+- Có baseline `868ae1a` và checkpoint có thay đổi code `c6653e2`.
+- Các checkpoint `038d6c0` và `ef11eff` ghi nhận thay đổi rồi khôi phục `client/package.json` cùng lockfile; đây là thay đổi trung gian.
 
 ## 1. Công nghệ và yêu cầu máy
 
