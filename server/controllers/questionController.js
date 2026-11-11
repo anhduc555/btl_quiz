@@ -127,6 +127,34 @@ exports.updateQuestion = async (req, res, next) => {
       return res.status(400).json({ message: validation.error });
     }
 
+    const existingQuestion = await Question.findById(req.params.id);
+    if (!existingQuestion) {
+      return res.status(404).json({ message: 'Không tìm thấy câu hỏi' });
+    }
+
+    const optionsChanged =
+      validation.data.options.length !== existingQuestion.options.length ||
+      validation.data.options.some(
+        (option, index) => option !== existingQuestion.options[index],
+      );
+    const correctIndexChanged =
+      validation.data.correctIndex !== existingQuestion.correctIndex;
+
+    if (optionsChanged || correctIndexChanged) {
+      const Exam = mongoose.models.Exam;
+      if (Exam) {
+        const questionIsInUse = await Exam.exists({
+          questions: existingQuestion._id,
+        });
+
+        if (questionIsInUse) {
+          return res.status(409).json({
+            message: 'Câu hỏi đang được dùng trong đề nên không thể đổi đáp án. Hãy tạo câu hỏi mới.',
+          });
+        }
+      }
+    }
+
     const question = await Question.findByIdAndUpdate(
       req.params.id,
       validation.data,
@@ -147,13 +175,27 @@ exports.deleteQuestion = async (req, res, next) => {
   try {
     const Exam = mongoose.models.Exam;
     if (Exam) {
-      const questionIsInUse = await Exam.exists({
-        questions: req.params.id,
-      });
+      const filter = { questions: req.params.id };
+      const [exams, totalExams] = await Promise.all([
+        Exam.find(filter)
+          .select('title -_id')
+          .sort({ title: 1, _id: 1 })
+          .limit(3)
+          .lean(),
+        Exam.countDocuments(filter),
+      ]);
 
-      if (questionIsInUse) {
+      if (totalExams > 0) {
+        const examNames = exams.map((exam) => exam.title);
+        const examNamesMessage = examNames.length === 1
+          ? examNames[0]
+          : examNames.join(', ');
+        const otherExamsMessage = totalExams > exams.length
+          ? ` và ${totalExams - exams.length} đề khác`
+          : '';
+
         return res.status(409).json({
-          message: 'Câu hỏi đang được dùng trong đề thi',
+          message: `Câu hỏi đang được dùng trong đề: ${examNamesMessage}${otherExamsMessage}. Hãy gỡ câu hỏi khỏi đề trước khi xóa.`,
         });
       }
     }
