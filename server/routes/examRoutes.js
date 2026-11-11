@@ -1,8 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const examController = require('../controllers/examcontrollers');
-const { protect, authorize } = require('../middleware/authMiddleware'); // Middleware bảo mật chung của nhóm
-
+const { protect, authorize } = require('../middleware/auth');
 // GET /api/exams dành cho người dùng đã đăng nhập
 router.get('/', protect, examController.getAllExams);
 
