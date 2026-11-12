@@ -6,6 +6,10 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
 import UserManagePage from './pages/UserManagePage';
+import StudentExamListPage from './pages/StudentExamListPage';
+import ExamTakingPage from './pages/ExamTakingPage';
+import ExamResultPage from './pages/ExamResultPage';
+import SubmissionHistoryPage from './pages/SubmissionHistoryPage';
 import QuestionListPage from './pages/QuestionListPage';
 
 // Import 3 file thuộc Phần 3 của bạn:
@@ -14,10 +18,6 @@ import ExamForm from './pages/ExamForm';
 import ExamDetail from './pages/ExamDetail';
 
 import QuestionFormPage from './pages/QuestionFormPage';
-
-const Placeholder = ({ name }) => (
-  <div className='p-6'>{name} (đang làm)</div>
-);
 
 export default function App() {
   return (
@@ -33,7 +33,31 @@ export default function App() {
               path='/exams'
               element={
                 <ProtectedRoute roles={['student']}>
-                  <Placeholder name='StudentExamListPage' />
+                  <StudentExamListPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/exams/:examId/take'
+              element={
+                <ProtectedRoute roles={['student']}>
+                  <ExamTakingPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/submissions/history'
+              element={
+                <ProtectedRoute roles={['student']}>
+                  <SubmissionHistoryPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/submissions/:id'
+              element={
+                <ProtectedRoute>
+                  <ExamResultPage />
                 </ProtectedRoute>
               }
             />
@@ -47,6 +71,14 @@ export default function App() {
             />
 
             {/* --- PHẦN CỦA GIÁO VIÊN --- */}
+            <Route
+              path='/teacher/users'
+              element={
+                <ProtectedRoute roles={['teacher']}>
+                  <UserManagePage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path='/teacher/questions'
               element={

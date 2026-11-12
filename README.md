@@ -1,5 +1,14 @@
 # Web thi trắc nghiệm trực tuyến
 
+## Cập nhật tiến trình 10/11/2026
+
+## Phần việc Đặng Minh Quang: submissions
+- Đã thêm phần submissions, controller và routes
+- Đã viết phần trang làm bài(Đồng hồ đếm ngược, tự lưu nháp), trang kết quả, trang tính, lịch sử xem và xóa bài.
+- Chạy thử được trên máy bằng file test"seedexamtemp.js"
+## Còn lại:
+- Xử lí conflict ở client/src/app.jsx
+
 Hướng dẫn này giúp thành viên clone dự án, cấu hình môi trường riêng, chạy frontend/backend và tiếp tục làm phần được phân công. Hãy làm theo thứ tự; đặc biệt, mỗi người phải tự tạo `.env` trên máy mình và không commit các giá trị bí mật.
 
 ## Báo cáo tiến trình ngày 09/11/2026
