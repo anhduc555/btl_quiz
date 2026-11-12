@@ -7,21 +7,21 @@ const ExamList = () => {
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchExams = async () => {
-    try {
-      setLoading(true);
-      const res = await getExams();
-      setExams(res.data.items || res.data || []); 
-    } catch (error) {
-      console.error('Lỗi khi tải danh sách đề thi:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchExams = async () => {
+      try {
+        setLoading(true);
+        const res = await getExams();
+        setExams(res.data.items || res.data || []); 
+      } catch (error) {
+        console.error('Lỗi khi tải danh sách đề thi:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchExams();
-  }, []);
+  }, []); // Hàm nằm gọn bên trong, Lint sẽ hết báo lỗi ngay lập tức
 
   const handlePublish = async (examId) => {
     if (window.confirm('Bạn có chắc chắn muốn xuất bản đề thi này? Học sinh sẽ có thể thấy và làm bài.')) {
