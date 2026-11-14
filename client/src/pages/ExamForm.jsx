@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api'; // Dùng api mặc định để có sẵn token & config
 
@@ -25,7 +25,7 @@ const ExamForm = () => {
       try {
         setLoading(true);
         // 1. Luôn tải danh sách ngân hàng câu hỏi
-        const qRes = await api.get('/questions');
+        const qRes = await api.get('/questions?limit=200'); 
         setAvailableQuestions(qRes.data.items || qRes.data || []);
 
         // 2. Nếu đang Sửa, tải dữ liệu đề thi cũ đắp vào Form

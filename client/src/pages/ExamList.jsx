@@ -7,8 +7,9 @@ const ExamList = () => {
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchExams = async () => {
+ useEffect(() => {
+    // Khai báo một hàm async con và gọi nó ngay lập tức bên trong
+    (async () => {
       try {
         setLoading(true);
         const res = await getExams();
@@ -18,10 +19,8 @@ const ExamList = () => {
       } finally {
         setLoading(false);
       }
-    };
-
-    fetchExams();
-  }, []); // Hàm nằm gọn bên trong, Lint sẽ hết báo lỗi ngay lập tức
+    })();
+  }, []);
 
   const handlePublish = async (examId) => {
     if (window.confirm('Bạn có chắc chắn muốn xuất bản đề thi này? Học sinh sẽ có thể thấy và làm bài.')) {
