@@ -1,4 +1,7 @@
 const Exam = require('../models/exam');
+// THÊM: Cần import model Question để đếm và kiểm tra ID câu hỏi có tồn tại không
+const Question = require('../models/Question'); 
+
 // Nhập model Submission nếu có để kiểm tra ràng buộc xóa 409
 let Submission;
 try {
@@ -58,14 +61,30 @@ exports.createExam = async (req, res) => {
   try {
     const { title, subject, duration, questions, status } = req.body;
 
+    // VALIDATION CHẶT CHẼ THEO YÊU CẦU LEADER
     if (!title || !subject) {
       return res.status(400).json({ message: 'Tên đề thi và môn học không được bỏ trống' });
     }
-    if (!duration || duration <= 0) {
-      return res.status(400).json({ message: 'Thời gian làm bài phải lớn hơn 0' });
+    
+    // 1. Kiểm tra duration là số hữu hạn và > 0
+    if (typeof duration !== 'number' || !Number.isFinite(duration) || duration <= 0) {
+      return res.status(400).json({ message: 'Thời gian làm bài phải là một số hợp lệ và lớn hơn 0' });
     }
+
+    // 2. Kiểm tra status chỉ nhận draft hoặc published
+    if (status && !['draft', 'published'].includes(status)) {
+      return res.status(400).json({ message: 'Trạng thái không hợp lệ. Chỉ chấp nhận "draft" hoặc "published"' });
+    }
+
+    // 3. Kiểm tra mảng questions không rỗng
     if (!questions || !Array.isArray(questions) || questions.length === 0) {
-      return res.status(400).json({ message: 'Đề thi phải có ít nhất 1 câu hỏi' });
+      return res.status(400).json({ message: 'Đề thi phải có ít nhất 1 câu hỏi (mảng ID hợp lệ)' });
+    }
+
+    // 4. Kiểm tra TẤT CẢ các ID câu hỏi có thực sự tồn tại trong DB không
+    const validQuestionsCount = await Question.countDocuments({ _id: { $in: questions } });
+    if (validQuestionsCount !== questions.length) {
+      return res.status(400).json({ message: 'Một hoặc nhiều câu hỏi không tồn tại trong hệ thống. Vui lòng kiểm tra lại.' });
     }
 
     const newExam = new Exam({
@@ -80,7 +99,7 @@ exports.createExam = async (req, res) => {
     const savedExam = await newExam.save();
     res.status(201).json(savedExam);
   } catch (error) {
-    res.status(500).json({ message: 'Lỗi khi tạo đề thi', error: error.message });
+    res.status(500).json({ message: 'Lỗi hệ thống khi tạo đề thi', error: error.message });
   }
 };
 
@@ -95,11 +114,29 @@ exports.updateExam = async (req, res) => {
     }
 
     const { title, subject, duration, questions, status } = req.body;
-    if (duration !== undefined && duration <= 0) {
-      return res.status(400).json({ message: 'Thời gian làm bài phải lớn hơn 0' });
+    
+    // VALIDATION CHO API PUT
+    if (duration !== undefined) {
+      if (typeof duration !== 'number' || !Number.isFinite(duration) || duration <= 0) {
+        return res.status(400).json({ message: 'Thời gian làm bài phải là một số hợp lệ và lớn hơn 0' });
+      }
     }
-    if (questions && (!Array.isArray(questions) || questions.length === 0)) {
-      return res.status(400).json({ message: 'Đề thi phải có ít nhất 1 câu hỏi' });
+    
+    if (status !== undefined) {
+      if (!['draft', 'published'].includes(status)) {
+        return res.status(400).json({ message: 'Trạng thái không hợp lệ. Chỉ chấp nhận "draft" hoặc "published"' });
+      }
+    }
+
+    if (questions !== undefined) {
+      if (!Array.isArray(questions) || questions.length === 0) {
+        return res.status(400).json({ message: 'Đề thi phải có ít nhất 1 câu hỏi (mảng ID hợp lệ)' });
+      }
+      
+      const validQuestionsCount = await Question.countDocuments({ _id: { $in: questions } });
+      if (validQuestionsCount !== questions.length) {
+        return res.status(400).json({ message: 'Một hoặc nhiều câu hỏi không tồn tại trong hệ thống.' });
+      }
     }
 
     if (title) exam.title = title;
@@ -111,7 +148,7 @@ exports.updateExam = async (req, res) => {
     const updatedExam = await exam.save();
     res.status(200).json(updatedExam);
   } catch (error) {
-    res.status(500).json({ message: 'Lỗi khi cập nhật đề thi', error: error.message });
+    res.status(500).json({ message: 'Lỗi hệ thống khi cập nhật đề thi', error: error.message });
   }
 };
 
@@ -136,6 +173,6 @@ exports.deleteExam = async (req, res) => {
     await Exam.findByIdAndDelete(req.params.id);
     res.status(204).send();
   } catch (error) {
-    res.status(500).json({ message: 'Lỗi khi xóa đề thi', error: error.message });
+    res.status(500).json({ message: 'Lỗi hệ thống khi xóa đề thi', error: error.message });
   }
 };
