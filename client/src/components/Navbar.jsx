@@ -28,6 +28,7 @@ export default function Navbar() {
         ]
       : [
           { to: '/exams', label: 'Đề thi' },
+          { to: '/submissions/history', label: 'Lịch sử' },
           { to: '/profile', label: 'Hồ sơ' },
         ];
 
