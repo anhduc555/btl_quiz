@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
-import { useExamStore } from '../store/examStore';
 
 const formatDateTime = (value) =>
   value ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -11,9 +10,6 @@ export default function SubmissionHistoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deletingId, setDeletingId] = useState('');
-
-  // Phiên đang làm dở còn lưu trong trình duyệt (nếu có)
-  const activeSubmissionId = useExamStore((s) => s.submissionId);
 
   useEffect(() => {
     let active = true;
@@ -36,14 +32,13 @@ export default function SubmissionHistoryPage() {
   }, []);
 
   const handleDelete = async (item) => {
-    if (!window.confirm('Xóa bài làm này? Bạn sẽ có thể làm lại đề này từ đầu.')) return;
+    if (!window.confirm('Xóa bài làm này khỏi lịch sử? Bạn vẫn không thể làm lại đề này.')) return;
 
     setDeletingId(item._id);
     setError('');
     try {
       await api.delete(`/submissions/${item._id}`);
       setItems((list) => list.filter((s) => s._id !== item._id));
-      if (item._id === useExamStore.getState().submissionId) useExamStore.getState().reset();
     } catch (err) {
       setError(err.response?.data?.message || 'Không xóa được bài làm.');
     } finally {
@@ -67,7 +62,6 @@ export default function SubmissionHistoryPage() {
       <div className='space-y-3'>
         {items.map((item) => {
           const submitted = item.status === 'submitted';
-          const resumable = !submitted && item._id === activeSubmissionId;
 
           return (
             <div
@@ -93,19 +87,21 @@ export default function SubmissionHistoryPage() {
                     Xem kết quả
                   </Link>
                 )}
-                {resumable && (
+                {!submitted && item.exam?._id && (
                   <Link to={`/exams/${item.exam._id}/take`} className='text-indigo-600 hover:underline'>
                     Tiếp tục làm
                   </Link>
                 )}
-                <button
-                  type='button'
-                  disabled={deletingId === item._id}
-                  onClick={() => handleDelete(item)}
-                  className='text-red-600 hover:underline disabled:opacity-50'
-                >
-                  Xóa
-                </button>
+                {submitted && (
+                  <button
+                    type='button'
+                    disabled={deletingId === item._id}
+                    onClick={() => handleDelete(item)}
+                    className='text-red-600 hover:underline disabled:opacity-50'
+                  >
+                    Xóa
+                  </button>
+                )}
               </div>
             </div>
           );

@@ -26,7 +26,11 @@ const submissionSchema = new mongoose.Schema(
     total: { type: Number, required: true, min: 1 }, // tổng câu của đề lúc bắt đầu
     status: { type: String, enum: ['in_progress', 'submitted'], default: 'in_progress' },
     startedAt: { type: Date, default: Date.now },
+    // Hạn chót do server tính lúc bắt đầu (startedAt + duration của đề), không đổi dù đề bị sửa về sau
+    expiresAt: { type: Date, default: null },
     submittedAt: { type: Date, default: null },
+    // Xóa mềm: học sinh "xóa" bài khỏi lịch sử nhưng vẫn tính là đã làm đề này (không làm lại được)
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
-import { toAnswerPayload, useExamStore } from '../store/examStore';
+import { buildAnswerMap, toAnswerPayload, useExamStore } from '../store/examStore';
 
 const LABELS = ['A', 'B', 'C', 'D'];
 
@@ -52,24 +52,38 @@ export default function ExamTakingPage() {
   // Đã có phiên làm bài hợp lệ của đúng user + đúng đề (ví dụ sau khi reload trang)
   const hasSession = Boolean(submissionId) && storeExamId === examId && storeUserId === user.id;
 
-  // 1. Bắt đầu bài (hoặc dùng lại phiên đã lưu trong store)
+  // 1. Đồng bộ với server mỗi lần mở trang: khôi phục bài đang làm dở (reload, xóa localStorage, đổi thiết bị)
+  //    hoặc bắt đầu bài mới. Server là nguồn đúng về hạn chót và đáp án đã lưu.
   useEffect(() => {
-    if (hasSession || startedFor.current === examId) return;
+    if (startedFor.current === examId) return;
     startedFor.current = examId;
 
-    // Phiên cũ của đề/user khác thì bỏ đi
-    reset();
-
     api
-      .post('/submissions/start', { examId })
+      .get('/submissions/active', { params: { examId } })
       .then(({ data }) => {
-        startExam(data, user.id);
-        lastSavedRef.current = JSON.stringify(useExamStore.getState().answers);
+        const local = useExamStore.getState();
+        const sameSession = local.submissionId === data.submissionId && local.userId === user.id;
+        // Đáp án trên máy có thể mới hơn server (chưa kịp lưu nháp) thì giữ lại
+        startExam(data, user.id, sameSession ? local.answers : null);
+        return data;
+      })
+      .catch((err) => {
+        if (err.response?.status !== 404) throw err;
+        // Không có bài đang làm dở: bỏ phiên cũ trên máy rồi bắt đầu bài mới
+        reset();
+        return api.post('/submissions/start', { examId }).then(({ data }) => {
+          startExam(data, user.id);
+          return data;
+        });
+      })
+      .then((data) => {
+        // Mốc "đã lưu trên server" là đáp án server đang có, để đáp án chỉ có trên máy được tự lưu lên
+        lastSavedRef.current = JSON.stringify(buildAnswerMap(data.questions, data.answers));
       })
       .catch((err) => {
         setError(err.response?.data?.message || 'Không bắt đầu được bài thi.');
       });
-  }, [examId, hasSession, user.id, reset, startExam]);
+  }, [examId, user.id, reset, startExam]);
 
   // 2. Nộp bài (thủ công hoặc khi hết giờ)
   const doSubmit = useCallback(async () => {
