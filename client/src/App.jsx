@@ -5,7 +5,6 @@ import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
-import UserManagePage from './pages/UserManagePage';
 import QuestionListPage from './pages/QuestionListPage';
 
 // Import 3 file thuộc Phần 3 của bạn:

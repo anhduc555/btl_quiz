@@ -7,20 +7,19 @@ const ExamList = () => {
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchExams = async () => {
-    try {
-      setLoading(true);
-      const res = await getExams();
-      setExams(res.data.items || res.data || []); 
-    } catch (error) {
-      console.error('Lỗi khi tải danh sách đề thi:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchExams();
+ useEffect(() => {
+    // Khai báo một hàm async con và gọi nó ngay lập tức bên trong
+    (async () => {
+      try {
+        setLoading(true);
+        const res = await getExams();
+        setExams(res.data.items || res.data || []); 
+      } catch (error) {
+        console.error('Lỗi khi tải danh sách đề thi:', error);
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
 
   const handlePublish = async (examId) => {
