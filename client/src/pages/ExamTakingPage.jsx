@@ -52,8 +52,10 @@ export default function ExamTakingPage() {
   // Đã có phiên làm bài hợp lệ của đúng user + đúng đề (ví dụ sau khi reload trang)
   const hasSession = Boolean(submissionId) && storeExamId === examId && storeUserId === user.id;
 
-  // 1. Đồng bộ với server mỗi lần mở trang: khôi phục bài đang làm dở (reload, xóa localStorage, đổi thiết bị)
-  //    hoặc bắt đầu bài mới. Server là nguồn đúng về hạn chót và đáp án đã lưu.
+  // 1. Hỏi server mỗi lần mở trang xem học sinh đang ở đâu với đề này (server là nguồn đúng):
+  //    - đang làm dở  → khôi phục câu hỏi, đáp án đã lưu và hạn chót (reload, xóa localStorage, đổi thiết bị)
+  //    - đã nộp (kể cả hết giờ và bị tự nộp) → chuyển thẳng sang trang kết quả
+  //    - chưa có bài nào (404) → mới gọi start để tạo bài. Có bài rồi thì không bao giờ gọi start.
   useEffect(() => {
     if (startedFor.current === examId) return;
     startedFor.current = examId;
@@ -61,6 +63,12 @@ export default function ExamTakingPage() {
     api
       .get('/submissions/active', { params: { examId } })
       .then(({ data }) => {
+        if (data.status === 'submitted') {
+          reset(); // bỏ phiên cũ trên máy rồi xem kết quả
+          navigate(`/submissions/${data.submissionId}`, { replace: true });
+          return null;
+        }
+
         const local = useExamStore.getState();
         const sameSession = local.submissionId === data.submissionId && local.userId === user.id;
         // Đáp án trên máy có thể mới hơn server (chưa kịp lưu nháp) thì giữ lại
@@ -69,7 +77,7 @@ export default function ExamTakingPage() {
       })
       .catch((err) => {
         if (err.response?.status !== 404) throw err;
-        // Không có bài đang làm dở: bỏ phiên cũ trên máy rồi bắt đầu bài mới
+        // Thực sự chưa có bài nào: bỏ phiên cũ trên máy (nếu có) rồi bắt đầu bài mới
         reset();
         return api.post('/submissions/start', { examId }).then(({ data }) => {
           startExam(data, user.id);
@@ -77,13 +85,14 @@ export default function ExamTakingPage() {
         });
       })
       .then((data) => {
+        if (!data) return; // đã chuyển sang trang kết quả
         // Mốc "đã lưu trên server" là đáp án server đang có, để đáp án chỉ có trên máy được tự lưu lên
         lastSavedRef.current = JSON.stringify(buildAnswerMap(data.questions, data.answers));
       })
       .catch((err) => {
         setError(err.response?.data?.message || 'Không bắt đầu được bài thi.');
       });
-  }, [examId, user.id, reset, startExam]);
+  }, [examId, user.id, navigate, reset, startExam]);
 
   // 2. Nộp bài (thủ công hoặc khi hết giờ)
   const doSubmit = useCallback(async () => {

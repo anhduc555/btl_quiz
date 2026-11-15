@@ -194,23 +194,30 @@ exports.startSubmission = async (req, res) => {
 };
 
 // GET /api/submissions/active?examId=...
-// Khôi phục bài đang làm dở (sau khi tải lại trang, xóa localStorage hoặc đổi thiết bị).
+// Cho biết học sinh đang ở đâu với đề này, để client biết nên làm tiếp, xem kết quả hay bắt đầu mới:
+//  - 200 status 'in_progress': bài đang làm dở, kèm câu hỏi và đáp án đã lưu (khôi phục sau reload/đổi thiết bị)
+//  - 200 status 'submitted': bài đã nộp (kể cả vừa bị tự nộp do hết giờ), chỉ trả nhận diện để client chuyển sang trang kết quả
+//  - 409: bài đã bị xóa khỏi lịch sử nhưng vẫn tính là đã làm, không làm lại được
+//  - 404: chưa từng có bài nào, client mới được gọi POST /start
 exports.getActiveSubmission = async (req, res) => {
   try {
     const { examId } = req.query;
     if (!isId(examId)) return res.status(400).json({ message: 'examId thiếu hoặc không hợp lệ' });
 
-    let sub = await Submission.findOne({
-      user: req.user._id,
-      exam: examId,
-      status: 'in_progress',
-      deletedAt: null,
-    });
-    if (!sub) return res.status(404).json({ message: 'Không có bài đang làm dở cho đề này' });
+    let sub = await Submission.findOne({ user: req.user._id, exam: examId });
+    if (!sub) return res.status(404).json({ message: 'Chưa có bài làm nào cho đề này' });
+    if (sub.deletedAt) return res.status(409).json({ message: 'Bạn đã làm đề thi này rồi' });
 
     sub = await autoFinalizeIfExpired(sub);
-    if (sub.status !== 'in_progress') {
-      return res.status(404).json({ message: 'Bài làm đã hết giờ và được nộp tự động' });
+
+    if (sub.status === 'submitted') {
+      return res.status(200).json({
+        submissionId: sub._id,
+        examId: sub.exam,
+        status: 'submitted',
+        submittedAt: sub.submittedAt,
+        serverTime: new Date(),
+      });
     }
 
     const exam = await Exam.findById(sub.exam).select('duration').lean();
@@ -228,6 +235,7 @@ exports.getActiveSubmission = async (req, res) => {
     return res.status(200).json({
       submissionId: sub._id,
       examId: sub.exam,
+      status: 'in_progress',
       duration: exam ? exam.duration : null,
       startedAt,
       expiresAt,
