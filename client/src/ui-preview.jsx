@@ -12,25 +12,25 @@ import PageContainer from './components/ui/PageContainer';
 import PageHeader from './components/ui/PageHeader';
 
 const palette = [
-  ['page', '#f0f0ef', 'Nền trang'],
-  ['surface', '#ffffff', 'Bề mặt'],
-  ['ink', '#202127', 'Chữ chính'],
-  ['ink-muted', '#575963', 'Chữ phụ'],
-  ['line', '#76777d', 'Viền thành phần'],
-  ['line-soft', '#d5d5d2', 'Đường phân cách'],
-  ['brand', '#951e34', 'Đỏ đô'],
-  ['brand-hover', '#7b182b', 'Đỏ đô khi hover'],
-  ['brand-active', '#641322', 'Đỏ đô khi nhấn'],
-  ['brand-soft', '#f7e9ec', 'Nền đáp án chọn'],
-  ['brand-disabled', '#8b6970', 'Đỏ đô disabled'],
-  ['success', '#1f6b45', 'Chữ trạng thái thành công'],
-  ['success-soft', '#e8f4ec', 'Nền thành công'],
-  ['warning', '#805500', 'Chữ trạng thái cảnh báo'],
-  ['warning-soft', '#fff3d6', 'Nền cảnh báo'],
-  ['danger', '#a32132', 'Chữ trạng thái lỗi'],
-  ['danger-soft', '#fbeaec', 'Nền lỗi'],
-  ['info', '#175d8c', 'Chữ trạng thái thông tin'],
-  ['info-soft', '#eaf3f9', 'Nền thông tin'],
+  ['page', 'Nền trang'],
+  ['surface', 'Bề mặt'],
+  ['ink', 'Chữ chính'],
+  ['ink-muted', 'Chữ phụ'],
+  ['line', 'Viền thành phần'],
+  ['line-soft', 'Đường phân cách'],
+  ['brand', 'Đỏ đô'],
+  ['brand-hover', 'Đỏ đô khi hover'],
+  ['brand-active', 'Đỏ đô khi nhấn'],
+  ['brand-soft', 'Nền đáp án chọn'],
+  ['brand-disabled', 'Đỏ đô disabled'],
+  ['success', 'Chữ trạng thái thành công'],
+  ['success-soft', 'Nền thành công'],
+  ['warning', 'Chữ trạng thái cảnh báo'],
+  ['warning-soft', 'Nền cảnh báo'],
+  ['danger', 'Chữ trạng thái lỗi'],
+  ['danger-soft', 'Nền lỗi'],
+  ['info', 'Chữ trạng thái thông tin'],
+  ['info-soft', 'Nền thông tin'],
 ];
 
 const typeSizes = [
@@ -85,15 +85,21 @@ function UiPreview() {
       <section style={styles.section} aria-labelledby="colors-title">
         <h2 id="colors-title" style={styles.sectionTitle}>Màu sắc</h2>
         <div style={styles.grid}>
-          {palette.map(([name, value, label]) => (
-            <TokenCard key={name} name={`--color-${name}`} value={value}>
-              <div
-                aria-label={`${label}: ${value}`}
-                style={{ ...styles.swatch, backgroundColor: `var(--color-${name})` }}
-              />
-              <span style={styles.cardLabel}>{label}</span>
-            </TokenCard>
-          ))}
+          {palette.map(([name, label]) => {
+            const value = getComputedStyle(document.documentElement)
+              .getPropertyValue(`--color-${name}`)
+              .trim();
+
+            return (
+              <TokenCard key={name} name={`--color-${name}`} value={value}>
+                <div
+                  aria-label={`${label}: ${value}`}
+                  style={{ ...styles.swatch, backgroundColor: `var(--color-${name})` }}
+                />
+                <span style={styles.cardLabel}>{label}</span>
+              </TokenCard>
+            );
+          })}
         </div>
         <div style={styles.samples}>
           <span style={styles.selectedSample}>Đáp án được chọn</span>

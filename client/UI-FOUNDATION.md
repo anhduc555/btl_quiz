@@ -80,16 +80,48 @@ Không dùng riêng màu để biểu thị trạng thái: badge cần nhãn ch�
 
 ## Component UI dùng chung
 
-Các component nằm trong `src/components/ui/`, dùng function component, nhận `className` và chuyển tiếp các thuộc tính HTML/ARIA phù hợp:
+Các component nằm trong `src/components/ui/`, là function component và nhận `className`. Những component dựa trên phần tử HTML sẽ chuyển tiếp thuộc tính chuẩn/ARIA tương ứng.
 
-- `Button`: `variant` gồm `primary`, `secondary`, `danger`, `ghost`; `size` gồm `sm`, `md`, `lg`; `loading` khóa nút và hiển thị thông báo đọc được.
-- `Input`, `Textarea`, `Select`: nhận `label`, `hint`, `error`; tạo id nếu không được truyền, nối label bằng `htmlFor`, và liên kết gợi ý/lỗi qua `aria-describedby` cùng `aria-invalid`.
-- `Badge`: `kind="exam"` với `draft/published`; `kind="submission"` với `in_progress/submitted`; `kind="difficulty"` với `easy/medium/hard`; mặc định là badge trung tính. Nội dung có nhãn tiếng Việt.
-- `LoadingState`: vùng `role="status"`/`aria-live="polite"` có spinner trang trí và chữ thông báo; nhận `layout="inline"` hoặc `layout="block"`.
-- `ErrorState`: vùng `role="alert"` hiển thị message và nút “Thử lại”; nút được bật khi có callback `onRetry`; nhận `layout="inline"` hoặc `layout="block"`.
-- `EmptyState`: vùng `role="status"` hiển thị tiêu đề, mô tả và slot `action` tùy chọn; nhận `layout="inline"` hoặc `layout="block"`.
-- `PageContainer`: container co giãn, mặc định `max-w-6xl` với padding `px-4 sm:px-6 lg:px-8`; hỗ trợ `maxWidth`, `padding`, `as`, `className` và thuộc tính HTML.
-- `PageHeader`: nhận `eyebrow`, `title`, `description`, `actions` và `className`; ở màn hình nhỏ xếp dọc, từ `md` đặt hành động cạnh khối tiêu đề.
+### Cách import
+
+Từ trang trong `src/pages/`, dùng đường dẫn `../components/ui/...`; từ component ngay trong `src/components/`, dùng `./ui/...`. Ví dụ:
+
+```jsx
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import Badge from '../components/ui/Badge';
+import PageContainer from '../components/ui/PageContainer';
+import PageHeader from '../components/ui/PageHeader';
+```
+
+### Props của component
+
+| Component | Props riêng | Hành vi mặc định / thuộc tính |
+|---|---|---|
+| `Button` | `variant="primary\|secondary\|danger\|ghost"`, `size="sm\|md\|lg"`, `loading`, `loadingText` | Mặc định primary/md; `type="button"`; loading khóa nút, có spinner trang trí và chữ đọc được; nhận thuộc tính button như `disabled`, `onClick`, `aria-*`. |
+| `Input` | `id`, `label`, `hint`, `error`, `className` | Input HTML; id tự sinh nếu bỏ trống; `className` áp vào input; nhận `type`, `name`, `value`, `onChange`, `disabled`, `aria-*` và thuộc tính input khác. |
+| `Textarea` | `id`, `label`, `hint`, `error`, `className` | Textarea HTML có thể kéo cao; cùng quy ước label/id/error và thuộc tính native như Input. |
+| `Select` | `id`, `label`, `hint`, `error`, `className`, `children` | Select HTML; truyền `<option>` qua children; cùng quy ước liên kết trợ năng như Input. |
+| `Badge` | `kind="exam\|submission\|difficulty\|neutral"`, `status`, `children`, `className` | Exam chỉ nhận `draft/published`; submission chỉ nhận `in_progress/submitted`; difficulty chỉ nhận `easy/medium/hard`; neutral nhận nội dung chữ qua children. |
+| `LoadingState` | `label`, `layout="inline\|block"`, `className` | Mặc định block và chữ “Đang tải dữ liệu…”; vùng `role="status"`, `aria-live="polite"`. |
+| `ErrorState` | `title`, `message`, `onRetry`, `layout="inline\|block"`, `className` | Mặc định block; `role="alert"`; nút “Thử lại” gọi callback và disabled nếu chưa truyền callback. |
+| `EmptyState` | `title`, `message`, `action`, `layout="inline\|block"`, `className` | Mặc định block; `role="status"`; action là slot React tùy chọn, thường truyền Button hoặc Link. |
+| `PageContainer` | `as`, `maxWidth="4xl\|5xl\|6xl\|7xl\|full"`, `padding="none\|compact\|responsive"`, `className` | Mặc định div, max-width 6xl, padding responsive; chuyển tiếp thuộc tính HTML. |
+| `PageHeader` | `eyebrow`, `title`, `description`, `actions`, `className` | Tiêu đề h1; actions nhận nội dung React; xếp dọc ở mobile, cạnh tiêu đề từ md. |
+
+Ví dụ dùng trong một trang:
+
+```jsx
+<PageContainer as="section">
+  <PageHeader
+    eyebrow="Khu vực giảng viên"
+    title="Quản lý đề thi"
+    description="Tạo và theo dõi đề của bạn."
+    actions={<Button>+ Tạo đề thi mới</Button>}
+  />
+  <Badge kind="exam" status="published" />
+</PageContainer>
+```
 
 Ba trạng thái có ý nghĩa khác nhau: dùng loading khi đang chờ phản hồi, error khi yêu cầu thất bại và empty khi tải thành công nhưng danh sách rỗng. Không suy ra điểm 0 từ dữ liệu thiếu; chỉ hiển thị điểm cuối cùng khi submission có trạng thái `submitted` theo contract.
 
@@ -125,3 +157,43 @@ import Badge from './components/ui/Badge';
 - Thêm liên kết bỏ qua điều hướng tới nội dung chính khi bố cục ứng dụng có vùng main ổn định.
 - Tôn trọng `prefers-reduced-motion`; tránh chuyển động không cần thiết.
 - Kiểm tra trạng thái hover, focus, disabled và lỗi bằng bàn phím cũng như chuột; giữ nhãn trạng thái rõ ràng.
+
+## Quy ước tích hợp
+
+- Tên component/file dùng PascalCase (`PageHeader.jsx`); props dùng camelCase (`onRetry`, `loadingText`). Token màu/chữ dùng tên ngữ nghĩa có namespace (`--color-*`, `--font-*`, `--text-ui-*`).
+- Ưu tiên utility tạo từ tokens (`bg-page`, `text-ink`, `border-line`, `text-ui-body`). Không thêm hex, RGB hoặc utility màu tùy tiện trong trang; nếu thiếu màu ngữ nghĩa thì đề xuất token và kiểm tra tương phản trước.
+- Không thay API, service, store, route, auth hay nghiệp vụ khi áp dụng component. Component chỉ nhận dữ liệu/trạng thái do trang hiện tại cung cấp.
+- Giữ trạng thái tải, lỗi, rỗng tách biệt. Không đổi `undefined`/thiếu score thành 0; chỉ hiển thị điểm cuối cùng khi submission là `submitted`.
+- Header hiện giữ nguyên các link theo role. Hiện `/login` và `/register` nằm ngoài `Layout`, vì vậy Navbar guest chưa xuất hiện trên hai route này; để thay đổi hành vi đó cần thống nhất riêng trước khi sửa route.
+
+## Câu hỏi còn chờ nhóm chốt
+
+1. Ba pastel, viền phụ và chữ phụ hiện là đề xuất ước lượng từ ảnh chụp; có cần điều chỉnh sau khi nhóm duyệt trực quan không?
+2. “Đ” và dòng “Khoa Công nghệ thông tin” là nội dung logo tạm theo mockup; nhóm có logo/tên đơn vị chính thức cần thay không?
+3. Header thu gọn dưới 1024px để vừa đủ chỗ cho bốn link giảng viên và tài khoản; nhóm có muốn dùng breakpoint khác không?
+4. Có muốn đưa Navbar vào các route đăng nhập/đăng ký để hiển thị link guest không? Hiện routing đặt hai trang đó ngoài `Layout`.
+
+## Kiểm tra nền tảng và tương thích trang cũ
+
+### Đã kiểm tra
+
+- `npm run build` trong `client`: thành công.
+- `npm run lint` trong `client`: thành công, không có lỗi/cảnh báo được in ra.
+- `git diff --check`: không phát hiện whitespace error.
+- Quét các file nền tảng/preview tìm hex, RGB và utility màu trực tiếp: không có kết quả ngoài tokens; màu trong preview được đọc từ CSS custom properties.
+- Mở `/ui-preview.html` ở viewport 375, 768 và 1280px. Lần lượt ghi nhận `innerWidth` 375/768/1280 và `documentElement.scrollWidth` 360/753/1265 (không có tràn ngang); PageHeader xếp dọc ở 375px, đặt vùng hành động cạnh tiêu đề từ 768px.
+- DOM preview xác nhận nhãn label trỏ đúng id, mô tả/lỗi được liên kết qua `aria-describedby`, trường lỗi có `aria-invalid=true`, trạng thái dùng `role=status/alert`; các nút đang bật cao 40px trở lên. Tab đưa focus tới nút và có outline nhìn thấy.
+
+### Chưa kiểm tra trực tiếp / rủi ro cần chủ trang rà lại
+
+| Trang | Rủi ro thấy trong code sau khi style nền toàn cục đổi | Việc cần làm của chủ trang |
+|---|---|---|
+| `pages/ExamList.jsx` | Container ngoài dùng `text-white` trên nền trang sáng; tiêu đề có thể khó đọc. Loading `text-gray-400` cũng nằm trên nền trong suốt. Bảng khi đã có dữ liệu tự dùng nền xám đậm. | Đổi container/heading/loading sang bề mặt và token chữ khi người phụ trách trang tích hợp. |
+| `pages/ExamDetail.jsx` | Loading dùng chữ trắng trên nền sáng; heading danh sách câu hỏi nằm ngoài panel nhưng kế thừa chữ trắng; trạng thái rỗng xám nhạt trên nền sáng. | Chuyển các trạng thái ngoài panel sang component/token phù hợp. |
+| `pages/ExamForm.jsx` | Form chính nằm trong panel xám đậm nên còn dễ đọc, nhưng panel tối trên nền trang sáng và các màu xanh riêng chưa đồng bộ mockup. | Rà lại nền trang, panel và focus sau khi trang áp dụng token. |
+| `pages/LoginPage.jsx`, `pages/RegisterPage.jsx` | Nền body chuyển sang `page`; form không nằm trong Layout. Nội dung/button còn dùng utility màu riêng. | Rà lại bố cục/form trên nền sáng; giữ luồng auth. |
+| `pages/StudentExamListPage.jsx`, `pages/ExamTakingPage.jsx`, `pages/ExamResultPage.jsx`, `pages/SubmissionHistoryPage.jsx`, `pages/ProfilePage.jsx` | Nhận nền body và padding main mới; các màu slate/indigo/green/red hiện vẫn là utility Tailwind cũ nên có thể lệch palette, nhưng không bị token override. | Rà desktop/mobile và thay dần màu riêng bằng token/component khi tích hợp trang. |
+| `pages/QuestionListPage.jsx`, `pages/QuestionFormPage.jsx`, `components/QuestionForm.jsx` | Có CSS màu blue/slate/red riêng và cỡ chữ theo utility; không tự chuyển sang palette brand. | Rà tính nhất quán màu/focus; giữ service và logic ngân hàng câu hỏi. |
+| `pages/UserManagePage.jsx`, `pages/UserManagePage.css` | CSS còn biến template cũ như `--text`, `--text-h`, `--bg`, `--border` nhưng có fallback nên vẫn có giá trị; sắc tím/xám riêng chưa theo tokens. | Chủ trang thay biến cũ bằng tokens trong lần tích hợp giao diện. |
+
+Build/lint không chứng minh trang cũ đã hiển thị đúng. Trong lượt rà nền tảng chưa đăng nhập vào tài khoản student/teacher; do đó chưa kiểm tra trực tiếp các trang được bảo vệ, hành vi logout hoặc menu Navbar trên hai role. `/login` và `/register` ngoài `Layout`, nên guest header hiện không được render ở đó. Navbar role links và xử lý Escape đã rà bằng mã nguồn, chưa qua thao tác trình duyệt trên trang app.
