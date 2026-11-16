@@ -88,6 +88,8 @@ Các component nằm trong `src/components/ui/`, dùng function component, nhậ
 - `LoadingState`: vùng `role="status"`/`aria-live="polite"` có spinner trang trí và chữ thông báo; nhận `layout="inline"` hoặc `layout="block"`.
 - `ErrorState`: vùng `role="alert"` hiển thị message và nút “Thử lại”; nút được bật khi có callback `onRetry`; nhận `layout="inline"` hoặc `layout="block"`.
 - `EmptyState`: vùng `role="status"` hiển thị tiêu đề, mô tả và slot `action` tùy chọn; nhận `layout="inline"` hoặc `layout="block"`.
+- `PageContainer`: container co giãn, mặc định `max-w-6xl` với padding `px-4 sm:px-6 lg:px-8`; hỗ trợ `maxWidth`, `padding`, `as`, `className` và thuộc tính HTML.
+- `PageHeader`: nhận `eyebrow`, `title`, `description`, `actions` và `className`; ở màn hình nhỏ xếp dọc, từ `md` đặt hành động cạnh khối tiêu đề.
 
 Ba trạng thái có ý nghĩa khác nhau: dùng loading khi đang chờ phản hồi, error khi yêu cầu thất bại và empty khi tải thành công nhưng danh sách rỗng. Không suy ra điểm 0 từ dữ liệu thiếu; chỉ hiển thị điểm cuối cùng khi submission có trạng thái `submitted` theo contract.
 
@@ -111,6 +113,7 @@ import Badge from './components/ui/Badge';
 - Tên đề/câu hỏi dài được phép xuống dòng (`overflow-wrap: anywhere` khi cần); chỉ cắt chữ khi có quy ước hiển thị đầy đủ qua cách khác.
 - Bảng rộng đặt trong vùng cuộn ngang riêng, không làm tràn toàn trang.
 - Header thu gọn phải giữ được điều hướng bàn phím và thông báo trạng thái menu cho công nghệ hỗ trợ.
+- Dùng `PageContainer` cho bề rộng nội dung nhất quán (tối đa 72rem mặc định); cho phép trang cần rộng/hẹp chọn `maxWidth` khác.
 
 ## Accessibility
 
@@ -118,6 +121,7 @@ import Badge from './components/ui/Badge';
 - `:focus-visible` có viền 3px màu brand và khoảng cách với phần tử; không bỏ focus mà không thay thế.
 - Mỗi input có `label` liên kết đúng qua `htmlFor`/`id`. Lỗi liên kết bằng `aria-describedby`, đặt `aria-invalid="true"`; vùng lỗi/tải dùng `role="alert"`, `role="status"` hoặc `aria-live` phù hợp.
 - Nút menu có `aria-expanded` và `aria-controls`; menu có tên truy cập được, đóng bằng Escape.
+- Header hiển thị điều hướng ngang từ 1024px; dưới ngưỡng này menu thu gọn để đủ chỗ cho tên hệ thống, các link và tài khoản giảng viên.
 - Thêm liên kết bỏ qua điều hướng tới nội dung chính khi bố cục ứng dụng có vùng main ổn định.
 - Tôn trọng `prefers-reduced-motion`; tránh chuyển động không cần thiết.
 - Kiểm tra trạng thái hover, focus, disabled và lỗi bằng bàn phím cũng như chuột; giữ nhãn trạng thái rõ ràng.

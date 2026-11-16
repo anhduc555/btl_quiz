@@ -8,6 +8,8 @@ import Badge from './components/ui/Badge';
 import LoadingState from './components/ui/LoadingState';
 import ErrorState from './components/ui/ErrorState';
 import EmptyState from './components/ui/EmptyState';
+import PageContainer from './components/ui/PageContainer';
+import PageHeader from './components/ui/PageHeader';
 
 const palette = [
   ['page', '#f0f0ef', 'Nền trang'],
@@ -66,6 +68,19 @@ function UiPreview() {
           Trang độc lập để rà màu, chữ, bo góc và bóng đổ.
         </p>
       </header>
+
+      <section style={styles.section} aria-labelledby="page-layout-title">
+        <h2 id="page-layout-title" style={styles.sectionTitle}>PageContainer và PageHeader</h2>
+        <PageContainer className="rounded-md border border-line-soft bg-surface py-5 shadow-card">
+          <PageHeader
+            eyebrow="Khu vực giảng viên"
+            title="Quản lý đề thi với tên dài để kiểm tra xuống dòng"
+            description="Mô tả trang nằm dưới tiêu đề; vùng hành động tự xếp lại trên màn hình nhỏ."
+            actions={<Button>+ Tạo đề thi mới</Button>}
+            className="mb-0"
+          />
+        </PageContainer>
+      </section>
 
       <section style={styles.section} aria-labelledby="colors-title">
         <h2 id="colors-title" style={styles.sectionTitle}>Màu sắc</h2>

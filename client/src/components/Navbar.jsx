@@ -1,12 +1,14 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import PageContainer from './ui/PageContainer';
 import './Navbar.css';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggleRef = useRef(null);
 
   const homePath = user
     ? user.role === 'teacher'
@@ -38,45 +40,64 @@ export default function Navbar() {
     navigate('/login');
   };
 
+  const handleMenuKeyDown = (event) => {
+    if (event.key === 'Escape' && menuOpen) {
+      setMenuOpen(false);
+      menuToggleRef.current?.focus();
+    }
+  };
+
   return (
-    <nav className='navbar'>
-      <div className='navbar-inner'>
-        <Link className='navbar-brand' to={homePath}>
-          Quiz App
+    <nav className='navbar' aria-label='Điều hướng chính' onKeyDown={handleMenuKeyDown}>
+      <PageContainer as='div' maxWidth='6xl' className='navbar-inner'>
+        <Link className='navbar-brand' to={homePath} onClick={() => setMenuOpen(false)}>
+          <span className='navbar-logo' aria-hidden='true'>Đ</span>
+          <span className='navbar-brand-copy'>
+            <strong>Hệ thống thi trực tuyến</strong>
+            <span>Khoa Công nghệ thông tin</span>
+          </span>
         </Link>
 
         <button
+          ref={menuToggleRef}
           className='navbar-toggle'
           type='button'
           aria-label='Mở hoặc đóng menu'
           aria-expanded={menuOpen}
+          aria-controls='primary-navigation'
           onClick={() => setMenuOpen((open) => !open)}
         >
-          ☰
+          <span aria-hidden='true'>{menuOpen ? '×' : '☰'}</span>
         </button>
 
-        <div className={`navbar-links ${menuOpen ? 'is-open' : ''}`}>
-          {links.map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              onClick={() => setMenuOpen(false)}
-            >
-              {link.label}
-            </Link>
-          ))}
+        <div id='primary-navigation' className={`navbar-menu ${menuOpen ? 'is-open' : ''}`}>
+          <div className='navbar-links'>
+            {links.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                className={({ isActive }) => `navbar-link${isActive ? ' is-active' : ''}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </div>
 
           {user && (
-            <button
-              className='navbar-logout'
-              type='button'
-              onClick={handleLogout}
-            >
-              Đăng xuất
-            </button>
+            <div className='navbar-account'>
+              <span className='navbar-user-name'>{user.name}</span>
+              <button
+                className='navbar-logout'
+                type='button'
+                onClick={handleLogout}
+              >
+                Đăng xuất
+              </button>
+            </div>
           )}
         </div>
-      </div>
+      </PageContainer>
     </nav>
   );
 }
