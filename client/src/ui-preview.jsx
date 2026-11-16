@@ -151,6 +151,11 @@ function UiPreview() {
             <LoadingState label="Đang tải câu hỏi..." />
             <ErrorState title="Không tải được câu hỏi" message="Kiểm tra kết nối rồi thử lại." onRetry={() => {}} />
             <EmptyState title="Chưa có câu hỏi" message="Thêm câu hỏi để bắt đầu tạo đề." action={<Button size="sm">Thêm câu hỏi</Button>} />
+            <div style={styles.inlineStates}>
+              <LoadingState layout="inline" label="Đang tải thêm..." />
+              <ErrorState layout="inline" title="" message="Tải thất bại." onRetry={() => {}} />
+              <EmptyState layout="inline" title="" message="Chưa có câu hỏi." action={<Button size="sm" variant="secondary">+ Thêm</Button>} />
+            </div>
           </div>
         </div>
       </section>
@@ -197,6 +202,7 @@ const styles = {
   componentCard: { display: 'grid', gap: 12, minWidth: 0, padding: 16, background: 'var(--color-surface)', border: '1px solid var(--color-line-soft)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-card)' },
   componentTitle: { margin: 0, fontSize: 18 },
   formStack: { display: 'grid', gap: 14 },
+  inlineStates: { display: 'grid', gap: 12, paddingTop: 12, borderTop: '1px solid var(--color-line-soft)' },
   typeRow: { display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, padding: '10px 12px', background: 'var(--color-surface)', border: '1px solid var(--color-line-soft)', borderRadius: 'var(--radius-sm)' },
   fontSample: { padding: 12, background: 'var(--color-surface)', borderRadius: 'var(--radius-sm)' },
   shapeSample: { height: 48, border: '2px solid var(--color-brand)', background: 'var(--color-brand-soft)' },

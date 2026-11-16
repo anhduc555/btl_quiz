@@ -85,9 +85,11 @@ Các component nằm trong `src/components/ui/`, dùng function component, nhậ
 - `Button`: `variant` gồm `primary`, `secondary`, `danger`, `ghost`; `size` gồm `sm`, `md`, `lg`; `loading` khóa nút và hiển thị thông báo đọc được.
 - `Input`, `Textarea`, `Select`: nhận `label`, `hint`, `error`; tạo id nếu không được truyền, nối label bằng `htmlFor`, và liên kết gợi ý/lỗi qua `aria-describedby` cùng `aria-invalid`.
 - `Badge`: `kind="exam"` với `draft/published`; `kind="submission"` với `in_progress/submitted`; `kind="difficulty"` với `easy/medium/hard`; mặc định là badge trung tính. Nội dung có nhãn tiếng Việt.
-- `LoadingState`: vùng `role="status"` có thông báo tải.
-- `ErrorState`: vùng `role="alert"` có nút “Thử lại”; nút được bật khi có callback `onRetry`.
-- `EmptyState`: thông điệp rỗng và slot `action` tùy chọn.
+- `LoadingState`: vùng `role="status"`/`aria-live="polite"` có spinner trang trí và chữ thông báo; nhận `layout="inline"` hoặc `layout="block"`.
+- `ErrorState`: vùng `role="alert"` hiển thị message và nút “Thử lại”; nút được bật khi có callback `onRetry`; nhận `layout="inline"` hoặc `layout="block"`.
+- `EmptyState`: vùng `role="status"` hiển thị tiêu đề, mô tả và slot `action` tùy chọn; nhận `layout="inline"` hoặc `layout="block"`.
+
+Ba trạng thái có ý nghĩa khác nhau: dùng loading khi đang chờ phản hồi, error khi yêu cầu thất bại và empty khi tải thành công nhưng danh sách rỗng. Không suy ra điểm 0 từ dữ liệu thiếu; chỉ hiển thị điểm cuối cùng khi submission có trạng thái `submitted` theo contract.
 
 Ví dụ import trực tiếp, không cần thêm route:
 
