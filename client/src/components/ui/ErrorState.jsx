@@ -26,15 +26,16 @@ export default function ErrorState({
       <p className={`${layout === 'inline' ? 'text-ui-caption' : 'text-ui-body'} text-ink`}>
         {message}
       </p>
-      <Button
-        variant="secondary"
-        size={layout === 'inline' ? 'sm' : 'md'}
-        type="button"
-        onClick={onRetry}
-        disabled={!onRetry}
-      >
-        Thử lại
-      </Button>
+      {onRetry && (
+        <Button
+          variant="secondary"
+          size={layout === 'inline' ? 'sm' : 'md'}
+          type="button"
+          onClick={onRetry}
+        >
+          Thử lại
+        </Button>
+      )}
     </section>
   );
 }

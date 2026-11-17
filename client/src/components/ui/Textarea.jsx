@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import Field from './Field';
 
-const baseControlClassName = 'min-h-28 w-full resize-y rounded-md bg-surface px-3 py-2 text-ui-body text-ink placeholder:text-ink-muted disabled:cursor-not-allowed disabled:bg-page disabled:text-ink-muted';
+const baseControlClassName = 'min-h-28 w-full resize-y rounded-md border bg-surface px-3 py-2 text-ui-body text-ink outline-none transition-colors placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-brand/20 disabled:cursor-not-allowed disabled:bg-page disabled:text-ink-muted';
 
 export default function Textarea({
   id,
@@ -28,7 +28,7 @@ export default function Textarea({
         id={textareaId}
         aria-describedby={describedBy}
         aria-invalid={error ? true : ariaInvalid}
-        className={`${baseControlClassName} ${error ? 'border-danger' : 'border-line'} ${className}`.trim()}
+        className={`${baseControlClassName} ${error ? 'border-danger focus-visible:border-danger' : 'border-line focus-visible:border-brand'} ${className}`.trim()}
       />
     </Field>
   );

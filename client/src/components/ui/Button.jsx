@@ -6,7 +6,7 @@ const variants = {
 };
 
 const sizes = {
-  sm: 'min-h-10 px-3 py-2 text-ui-caption',
+  sm: 'min-h-11 px-3 py-2 text-ui-caption',
   md: 'min-h-11 px-4 py-2.5 text-ui-body',
   lg: 'min-h-12 px-5 py-3 text-ui-body',
 };

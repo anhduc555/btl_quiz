@@ -62,7 +62,7 @@ export default function Navbar() {
           ref={menuToggleRef}
           className='navbar-toggle'
           type='button'
-          aria-label='Mở hoặc đóng menu'
+          aria-label={menuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
           aria-expanded={menuOpen}
           aria-controls='primary-navigation'
           onClick={() => setMenuOpen((open) => !open)}
