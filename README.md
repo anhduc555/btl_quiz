@@ -1,5 +1,12 @@
 # Web thi trắc nghiệm trực tuyến
 
+## Cập nhật tiến trình 11/11/2026
+
+## Phần việc Đặng Minh Quang:
+- Đã fix conflict ở client/src/app/jsx
+- Khắc phục race giữa tự lưu và nộp bài 
+- Sửa 3 lỗi lint ở Examtakingpage.jsx
+
 ## Cập nhật tiến trình 10/11/2026
 
 ## Phần việc Đặng Minh Quang: submissions
