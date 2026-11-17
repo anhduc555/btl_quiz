@@ -1,80 +1,154 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../services/api'; // Dùng api mặc định để gọi thẳng
+import { styles } from '../components/teacher/styles';
+import { Badge, Notice, PageHeader, StateBox } from '../components/teacher/ui';
+
+const LETTERS = ['A', 'B', 'C', 'D'];
 
 const ExamDetail = () => {
   const { id } = useParams();
   const [exam, setExam] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null); // { status, message }
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    const fetchExamDetail = async () => {
-      try {
-        const response = await api.get(`/exams/${id}`);
-        setExam(response.data);
-      } catch (error) {
-        console.error('Lỗi khi lấy chi tiết đề thi:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchExamDetail();
-  }, [id]);
+    let active = true;
 
-  if (loading) return <div className="text-center text-white mt-10">Đang tải dữ liệu...</div>;
-  if (!exam) return <div className="text-center text-red-500 mt-10">Không tìm thấy đề thi!</div>;
+    api
+      .get(`/exams/${id}`)
+      .then((response) => {
+        if (!active) return;
+        setExam(response.data);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setExam(null);
+        setError({ status: err.response?.status, message: err.response?.data?.message });
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, reloadKey]);
+
+  const handleRetry = () => {
+    setLoading(true);
+    setError(null);
+    setReloadKey((key) => key + 1);
+  };
+
+  const backLink = (
+    <Link className={`${styles.link} text-sm`} to='/teacher/exams'>
+      ← Quay lại danh sách
+    </Link>
+  );
+
+  if (loading) {
+    return (
+      <section className={`${styles.page} max-w-4xl`}>
+        {backLink}
+        <div className={`${styles.card} mt-4`}>
+          <StateBox role='status'>Đang tải chi tiết đề thi…</StateBox>
+        </div>
+      </section>
+    );
+  }
+
+  if (error || !exam) {
+    const status = error?.status;
+    const text =
+      status === 404
+        ? 'Không tìm thấy đề thi.'
+        : status === 403
+          ? error.message || 'Bạn không có quyền truy cập đề thi này.'
+          : error?.message || 'Không tải được chi tiết đề thi. Vui lòng thử lại.';
+
+    return (
+      <section className={`${styles.page} max-w-4xl`}>
+        {backLink}
+        <div className='mt-4'>
+          <Notice onAction={status === 404 || status === 403 ? undefined : handleRetry}>{text}</Notice>
+        </div>
+      </section>
+    );
+  }
+
+  const questions = exam.questions || [];
+  const isDraft = exam.status === 'draft';
 
   return (
-    <div className="p-6 max-w-4xl mx-auto text-white">
-      <div className="mb-6">
-        <Link to="/teacher/exams" className="text-blue-400 hover:underline">
-          &larr; Quay lại danh sách
-        </Link>
-      </div>
-      
-      <div className="bg-gray-800 p-6 rounded-lg shadow-lg mb-6 text-center border-b-4 border-blue-500">
-        <h2 className="text-3xl font-bold mb-2">{exam.title}</h2>
-        <p className="text-gray-300"><strong>Môn học:</strong> {exam.subject} | <strong>Thời gian:</strong> {exam.duration} phút</p>
+    <section className={`${styles.page} max-w-4xl`} aria-labelledby='exam-detail-title'>
+      {backLink}
+      <div className='mt-4'>
+        <PageHeader
+          title={<span id='exam-detail-title' className='break-words'>{exam.title}</span>}
+          description={
+            <span className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+              <span>Môn học: {exam.subject}</span>
+              <span>Thời gian: {exam.duration} phút</span>
+              <Badge tone={isDraft ? 'draft' : 'published'}>{isDraft ? 'Nháp' : 'Đã xuất bản'}</Badge>
+            </span>
+          }
+          actions={
+            isDraft && (
+              <Link className={styles.btnPrimary} to={`/teacher/exams/edit/${exam._id}`}>
+                Sửa đề thi
+              </Link>
+            )
+          }
+        />
       </div>
 
-      <div>
-        <h3 className="text-xl font-bold mb-4 border-b border-gray-600 pb-2 text-center">
-          Danh sách câu hỏi ({exam.questions.length} câu)
-        </h3>
-        
-        {exam.questions.length === 0 ? (
-          <p className="text-gray-400 italic text-center">Đề thi này chưa có câu hỏi nào.</p>
-        ) : (
-          <div className="space-y-4">
-            {exam.questions.map((q, index) => (
-              <div key={q._id} className="bg-gray-700 p-4 rounded-lg shadow">
-                <p className="font-bold text-lg mb-3">Câu {index + 1}: {q.content}</p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {q.options.map((opt, i) => (
-                    <div 
-                      key={i} 
-                      /* SỬA CHỖ NÀY: Dùng i === q.correctIndex theo đúng schema của TV-A */
-                      className={`p-3 rounded-md border transition-all ${
-                        i === q.correctIndex 
-                          ? 'border-green-500 bg-green-900/40 text-green-400 font-bold shadow-[0_0_8px_rgba(34,197,94,0.3)]' 
-                          : 'border-gray-600 bg-gray-800'
+      <h2 className='mb-3 border-b border-[#dcdcda] pb-2 text-lg font-semibold text-[#202127]' style={{ fontSize: '1.125rem', textAlign: 'left', margin: '0 0 0.75rem' }}>
+        Danh sách câu hỏi ({questions.length} câu)
+      </h2>
+
+      {questions.length === 0 ? (
+        <div className={styles.card}>
+          <StateBox>Đề thi này chưa có câu hỏi nào.</StateBox>
+        </div>
+      ) : (
+        <ol className='m-0 list-none space-y-4 p-0'>
+          {questions.map((q, index) => (
+            <li key={q._id} className={`${styles.card} p-4`}>
+              <p className='mb-3 break-words font-semibold text-[#202127]'>
+                <span className='mr-1 text-[#951e34]'>Câu {index + 1}.</span>
+                {q.content}
+              </p>
+              <ul className='m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2'>
+                {(q.options || []).map((opt, i) => {
+                  const correct = i === q.correctIndex;
+                  return (
+                    <li
+                      key={i}
+                      className={`break-words rounded-lg border px-3 py-2 text-sm ${
+                        correct
+                          ? 'border-[#4a9a62] bg-[#eef7f0] font-semibold text-[#245c35]'
+                          : 'border-[#dcdcda] bg-white text-[#202127]'
                       }`}
                     >
-                      {['A', 'B', 'C', 'D'][i]}. {opt}
-                    </div>
-                  ))}
-                </div>
-                {q.explanation && (
-                  <div className="mt-4 p-3 bg-gray-800 border-l-4 border-blue-500 rounded text-sm text-gray-300">
-                    <strong className="text-blue-400">Lời giải:</strong> {q.explanation}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+                      {LETTERS[i]}. {opt}
+                      {correct && <span className='ml-2 text-xs font-semibold'>(Đáp án đúng)</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+              {q.explanation && (
+                <p className='mt-3 break-words rounded-lg border-l-4 border-[#951e34] bg-[#f7f7f6] px-3 py-2 text-sm text-[#3a3b42]'>
+                  <strong className='text-[#951e34]'>Lời giải:</strong> {q.explanation}
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 };
 

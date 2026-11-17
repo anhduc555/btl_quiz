@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { styles } from './teacher/styles';
+import { Notice, StateBox } from './teacher/ui';
 
 const createInitialForm = (question) => ({
   content: question?.content || '',
@@ -54,27 +56,25 @@ export default function QuestionForm({
 
   if (loading) {
     return (
-      <p className='rounded-xl border border-slate-200 bg-white p-6 text-slate-600' role='status'>
-        Đang tải câu hỏi…
-      </p>
+      <div className={styles.card}>
+        <StateBox role='status'>Đang tải câu hỏi…</StateBox>
+      </div>
     );
   }
 
   return (
     <form
-      className='space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6'
+      className={`${styles.card} space-y-5 p-4 sm:p-6`}
       onSubmit={handleSubmit}
     >
       {(validationError || error) && (
-        <p className='rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700' role='alert'>
-          {validationError || error}
-        </p>
+        <Notice>{validationError || error}</Notice>
       )}
 
-      <label className='block space-y-2'>
-        <span className='text-sm font-semibold text-slate-800'>Nội dung câu hỏi</span>
+      <label className='block'>
+        <span className={styles.label}>Nội dung câu hỏi</span>
         <textarea
-          className='min-h-28 w-full rounded-lg border border-slate-300 px-3 py-2 text-base text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
+          className={`${styles.input} min-h-28`}
           name='content'
           value={form.content}
           onChange={(event) => setForm({ ...form, content: event.target.value })}
@@ -83,13 +83,13 @@ export default function QuestionForm({
       </label>
 
       <fieldset className='space-y-3'>
-        <legend className='mb-2 text-sm font-semibold text-slate-800'>
+        <legend className={styles.label}>
           Các đáp án — chọn nút radio ở đáp án đúng
         </legend>
         {form.options.map((option, index) => (
           <div className='flex items-start gap-3' key={index}>
             <input
-              className='mt-3 size-4 accent-blue-600'
+              className='mt-9 size-4 shrink-0 accent-[#951e34]'
               type='radio'
               name='correctIndex'
               value={index}
@@ -100,11 +100,11 @@ export default function QuestionForm({
               aria-label={`Chọn đáp án ${index + 1} là đáp án đúng`}
             />
             <label className='min-w-0 flex-1 space-y-1'>
-              <span className='text-xs font-medium text-slate-500'>
+              <span className='text-xs font-medium text-[#5b5c63]'>
                 Đáp án {index + 1}
               </span>
               <input
-                className='w-full rounded-lg border border-slate-300 px-3 py-2 text-base text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
+                className={styles.input}
                 type='text'
                 value={option}
                 onChange={(event) => {
@@ -120,10 +120,10 @@ export default function QuestionForm({
       </fieldset>
 
       <div className='grid gap-4 sm:grid-cols-2'>
-        <label className='block space-y-2'>
-          <span className='text-sm font-semibold text-slate-800'>Môn học</span>
+        <label className='block'>
+          <span className={styles.label}>Môn học</span>
           <input
-            className='w-full rounded-lg border border-slate-300 px-3 py-2 text-base text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
+            className={styles.input}
             type='text'
             list='question-subject-options'
             value={form.subject}
@@ -137,10 +137,10 @@ export default function QuestionForm({
           </datalist>
         </label>
 
-        <label className='block space-y-2'>
-          <span className='text-sm font-semibold text-slate-800'>Độ khó</span>
+        <label className='block'>
+          <span className={styles.label}>Độ khó</span>
           <select
-            className='w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
+            className={styles.input}
             value={form.difficulty}
             onChange={(event) =>
               setForm({ ...form, difficulty: event.target.value })
@@ -153,9 +153,9 @@ export default function QuestionForm({
         </label>
       </div>
 
-      <div className='flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end'>
+      <div className='flex flex-col-reverse gap-3 border-t border-[#ececea] pt-4 sm:flex-row sm:justify-end'>
         <button
-          className='rounded-lg border border-slate-300 px-4 py-2.5 font-semibold text-slate-700 transition hover:bg-slate-50'
+          className={styles.btnSecondary}
           type='button'
           onClick={onCancel}
           disabled={saving}
@@ -163,7 +163,7 @@ export default function QuestionForm({
           Hủy
         </button>
         <button
-          className='rounded-lg bg-blue-600 px-4 py-2.5 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60'
+          className={styles.btnPrimary}
           type='submit'
           disabled={saving}
         >

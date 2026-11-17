@@ -1,143 +1,211 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-// SỬA CHỖ NÀY: Import thêm publishExam và deleteExam từ service thay vì dùng axios localhost
-import { getExams, publishExam, deleteExam } from '../services/examService'; 
+import { getExams, publishExam, deleteExam } from '../services/examService';
+import { styles } from '../components/teacher/styles';
+import { Badge, Notice, PageHeader, StateBox } from '../components/teacher/ui';
+
+const getCount = (exam) => exam.questionCount ?? exam.questions?.length ?? 0;
 
 const ExamList = () => {
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  const fetchExams = async () => {
-    try {
-      setLoading(true);
-      const res = await getExams();
-      setExams(res.data.items || res.data || []); 
-    } catch (error) {
-      console.error('Lỗi khi tải danh sách đề thi:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [busyId, setBusyId] = useState('');
+  const [feedback, setFeedback] = useState(null); // { tone, text }
 
   useEffect(() => {
-    fetchExams();
-  }, []);
+    let active = true;
 
-  const handlePublish = async (examId) => {
-    if (window.confirm('Bạn có chắc chắn muốn xuất bản đề thi này? Học sinh sẽ có thể thấy và làm bài.')) {
-      try {
-        // SỬA CHỖ NÀY: Dùng hàm publishExam từ service chung của nhóm
-        await publishExam(examId);
-        
-        alert('Đã xuất bản đề thi thành công!');
-        setExams(exams.map(exam => 
-          exam._id === examId ? { ...exam, status: 'published' } : exam
-        ));
-      } catch (error) {
-        console.error('Lỗi khi xuất bản:', error);
-        alert('Có lỗi xảy ra khi xuất bản đề thi. Vui lòng thử lại.');
-      }
+    getExams()
+      .then((res) => {
+        if (!active) return;
+        const data = res.data.items || res.data || [];
+        setExams(Array.isArray(data) ? data : []);
+        setLoadError('');
+      })
+      .catch((error) => {
+        if (!active) return;
+        setLoadError(error.response?.data?.message || 'Không tải được danh sách đề thi.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  const handleRetry = () => {
+    setLoading(true);
+    setLoadError('');
+    setReloadKey((key) => key + 1);
+  };
+
+  const handlePublish = async (exam) => {
+    if (!window.confirm('Bạn có chắc chắn muốn xuất bản đề thi này? Học sinh sẽ có thể thấy và làm bài.')) return;
+
+    setBusyId(exam._id);
+    setFeedback(null);
+    try {
+      await publishExam(exam._id);
+      setExams((current) =>
+        current.map((item) => (item._id === exam._id ? { ...item, status: 'published' } : item))
+      );
+      setFeedback({ tone: 'success', text: `Đã xuất bản đề "${exam.title}".` });
+    } catch (error) {
+      setFeedback({
+        tone: 'error',
+        text: error.response?.data?.message || 'Có lỗi xảy ra khi xuất bản đề thi. Vui lòng thử lại.',
+      });
+    } finally {
+      setBusyId('');
     }
   };
 
-  const handleDelete = async (examId) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa đề thi này không?')) {
-      try {
-        // SỬA CHỖ NÀY: Dùng hàm deleteExam từ service chung của nhóm
-        await deleteExam(examId);
-        
-        alert('Đã xóa đề thi thành công!');
-        setExams(exams.filter(exam => exam._id !== examId));
-      } catch (error) {
-        console.error('Lỗi khi xóa:', error);
-        if (error.response?.status === 409) {
-          alert('Không thể xóa đề thi đã có học sinh làm bài!');
-        } else {
-          alert('Có lỗi xảy ra khi xóa đề thi. Không đủ quyền hoặc lỗi server.');
-        }
-      }
+  const handleDelete = async (exam) => {
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa đề thi "${exam.title}" không?`)) return;
+
+    setBusyId(exam._id);
+    setFeedback(null);
+    try {
+      await deleteExam(exam._id);
+      setExams((current) => current.filter((item) => item._id !== exam._id));
+      setFeedback({ tone: 'success', text: `Đã xóa đề "${exam.title}".` });
+    } catch (error) {
+      setFeedback({
+        tone: 'error',
+        text:
+          error.response?.status === 409
+            ? 'Không thể xóa đề thi đã có học sinh làm bài.'
+            : error.response?.data?.message || 'Có lỗi xảy ra khi xóa đề thi. Không đủ quyền hoặc lỗi server.',
+      });
+    } finally {
+      setBusyId('');
     }
   };
+
+  const renderActions = (exam) => {
+    const busy = busyId === exam._id;
+    const isDraft = exam.status === 'draft';
+
+    return (
+      <div className='flex flex-wrap items-center gap-2'>
+        <Link className={`${styles.btnSecondary} ${styles.btnSmall}`} to={`/teacher/exams/${exam._id}`}>
+          Xem
+        </Link>
+        {isDraft && (
+          <Link className={`${styles.btnSecondary} ${styles.btnSmall}`} to={`/teacher/exams/edit/${exam._id}`}>
+            Sửa
+          </Link>
+        )}
+        {isDraft && (
+          <button
+            className={`${styles.btnPrimary} ${styles.btnSmall}`}
+            type='button'
+            disabled={busy}
+            onClick={() => handlePublish(exam)}
+          >
+            {busy ? 'Đang xử lý…' : 'Xuất bản'}
+          </button>
+        )}
+        <button
+          className={`${styles.btnDanger} ${styles.btnSmall}`}
+          type='button'
+          disabled={busy}
+          onClick={() => handleDelete(exam)}
+        >
+          Xóa
+        </button>
+      </div>
+    );
+  };
+
+  const statusBadge = (exam) => (
+    <Badge tone={exam.status === 'published' ? 'published' : 'draft'}>
+      {exam.status === 'published' ? 'Đã xuất bản' : 'Nháp'}
+    </Badge>
+  );
 
   return (
-    <div className="p-6 max-w-5xl mx-auto text-white">
-      <h2 className="text-2xl font-bold mb-4 text-center">Danh sách Đề thi</h2>
-      <div className="text-center mb-6">
-        <Link to="/teacher/exams/create" className="text-blue-400 hover:underline text-lg font-semibold">
-          + Tạo đề thi mới
-        </Link>
-      </div>
-      
-      {loading ? (
-        <p className="text-center text-gray-400">Đang tải dữ liệu...</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse bg-gray-800 rounded-lg overflow-hidden shadow-lg">
-            <thead className="bg-gray-700">
-              <tr className="border-b border-gray-600">
-                <th className="p-3">Tên đề thi</th>
-                <th className="p-3">Môn học</th>
-                <th className="p-3 text-center">Số câu hỏi</th>
-                <th className="p-3 text-center">Thời gian</th>
-                <th className="p-3 text-center">Trạng thái</th>
-                <th className="p-3 text-center">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {exams.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="p-6 text-center text-gray-400 italic">
-                    Chưa có đề thi nào
-                  </td>
-                </tr>
-              ) : (
-                exams.map((exam) => (
-                  <tr key={exam._id} className="border-b border-gray-700 hover:bg-gray-700 transition">
-                    <td className="p-3 font-medium">{exam.title}</td>
-                    <td className="p-3">{exam.subject}</td>
-                    <td className="p-3 text-center text-blue-300 font-bold">{exam.questionCount || 0}</td>
-                    <td className="p-3 text-center">{exam.duration} phút</td>
-                    <td className="p-3 text-center capitalize">
-                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${exam.status === 'published' ? 'bg-green-600 text-white' : 'bg-gray-500 text-gray-200'}`}>
-                        {exam.status === 'published' ? 'Đã xuất bản' : 'Nháp'}
-                      </span>
-                    </td>
-                    <td className="p-3 text-center flex justify-center items-center gap-2">
-                      <Link to={`/teacher/exams/${exam._id}`} className="text-blue-400 hover:text-blue-300 hover:underline font-medium px-2 py-1">
-                        Xem
-                      </Link>
-                      
-                      {/* SỬA CHỖ NÀY: Thêm nút Sửa (chỉ hiện khi là bản nháp) */}
-                      {exam.status === 'draft' && (
-                        <Link to={`/teacher/exams/edit/${exam._id}`} className="text-yellow-400 hover:text-yellow-300 hover:underline font-medium px-2 py-1">
-                          Sửa
-                        </Link>
-                      )}
-                      
-                      {exam.status === 'draft' && (
-                        <button 
-                          onClick={() => handlePublish(exam._id)} 
-                          className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1 rounded text-sm transition shadow"
-                        >
-                          Xuất bản
-                        </button>
-                      )}
+    <section className={styles.page} aria-labelledby='exam-list-title'>
+      <PageHeader
+        title={<span id='exam-list-title'>Danh sách đề thi</span>}
+        description='Đề thi do bạn tạo. Đề nháp có thể sửa và xuất bản để học sinh làm bài.'
+        actions={
+          <Link className={styles.btnPrimary} to='/teacher/exams/create'>
+            + Tạo đề thi mới
+          </Link>
+        }
+      />
 
-                      <button 
-                        onClick={() => handleDelete(exam._id)} 
-                        className="bg-red-600 hover:bg-red-500 text-white px-3 py-1 rounded text-sm transition shadow"
-                      >
-                        Xóa
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+      {feedback && (
+        <Notice tone={feedback.tone} onDismiss={() => setFeedback(null)}>
+          {feedback.text}
+        </Notice>
       )}
-    </div>
+      {loadError && <Notice onAction={loading ? undefined : handleRetry}>{loadError}</Notice>}
+
+      <div className={`${styles.card} overflow-hidden`}>
+        {loading ? (
+          <StateBox role='status'>Đang tải danh sách đề thi…</StateBox>
+        ) : exams.length === 0 ? (
+          <StateBox>
+            {loadError
+              ? 'Chưa thể hiển thị danh sách đề thi.'
+              : 'Bạn chưa có đề thi nào. Chọn “Tạo đề thi mới” để bắt đầu.'}
+          </StateBox>
+        ) : (
+          <>
+            <div className='hidden overflow-x-auto md:block'>
+              <table className='w-full border-collapse text-left text-sm'>
+                <thead className='border-b border-[#dcdcda] bg-[#f7f7f6]'>
+                  <tr>
+                    <th className={styles.th} scope='col'>Tên đề thi</th>
+                    <th className={styles.th} scope='col'>Môn học</th>
+                    <th className={`${styles.th} text-center`} scope='col'>Số câu</th>
+                    <th className={`${styles.th} text-center`} scope='col'>Thời lượng</th>
+                    <th className={styles.th} scope='col'>Trạng thái</th>
+                    <th className={styles.th} scope='col'>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className='divide-y divide-[#ececea]'>
+                  {exams.map((exam) => (
+                    <tr key={exam._id} className='align-middle hover:bg-[#fafaf9]'>
+                      <td className='max-w-xs break-words px-4 py-3 font-semibold'>{exam.title}</td>
+                      <td className='max-w-[12rem] break-words px-4 py-3 text-[#3a3b42]'>{exam.subject}</td>
+                      <td className='px-4 py-3 text-center'>{getCount(exam)}</td>
+                      <td className='whitespace-nowrap px-4 py-3 text-center'>{exam.duration} phút</td>
+                      <td className='px-4 py-3'>{statusBadge(exam)}</td>
+                      <td className='px-4 py-3'>{renderActions(exam)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <ul className='m-0 list-none space-y-3 p-3 md:hidden'>
+              {exams.map((exam) => (
+                <li key={exam._id} className='rounded-lg border border-[#dcdcda] p-4'>
+                  <div className='flex items-start justify-between gap-3'>
+                    <h2 className='m-0 break-words text-base font-semibold text-[#202127]' style={{ fontSize: '1rem', margin: 0, textAlign: 'left' }}>
+                      {exam.title}
+                    </h2>
+                    {statusBadge(exam)}
+                  </div>
+                  <p className={`mt-2 break-words ${styles.muted}`}>{exam.subject}</p>
+                  <p className={`mt-1 ${styles.muted}`}>
+                    {getCount(exam)} câu · {exam.duration} phút
+                  </p>
+                  <div className='mt-4'>{renderActions(exam)}</div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </section>
   );
 };
 

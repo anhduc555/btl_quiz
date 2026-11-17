@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import QuestionForm from '../components/QuestionForm';
+import { styles } from '../components/teacher/styles';
+import { PageHeader } from '../components/teacher/ui';
 import {
   createQuestion,
   getQuestion,
@@ -69,32 +71,18 @@ export default function QuestionFormPage() {
   const error = loading ? '' : loadError;
 
   return (
-    <section
-      className='mx-auto my-6 w-full max-w-3xl space-y-5 text-left sm:my-10'
-      style={{ textAlign: 'left' }}
-    >
-      <header>
-        <Link
-          className='text-sm font-semibold text-blue-700 no-underline hover:underline'
-          to='/teacher/questions'
-        >
-          ← Quay lại danh sách
-        </Link>
-        <h1
-          className='mt-4 text-3xl font-bold tracking-tight text-slate-900'
-          style={{
-            margin: '1rem 0 1.25rem',
-            fontSize: 'clamp(1.875rem, 4vw, 2.25rem)',
-            fontWeight: 700,
-            letterSpacing: '-0.025em',
-          }}
-        >
-          {id ? 'Sửa câu hỏi' : 'Thêm câu hỏi'}
-        </h1>
-      </header>
+    <section className={`${styles.page} max-w-3xl`} aria-labelledby='question-form-title'>
+      <Link className={`${styles.link} text-sm`} to='/teacher/questions'>
+        ← Quay lại danh sách
+      </Link>
+      <div className='mt-4'>
+        <PageHeader
+          title={<span id='question-form-title'>{id ? 'Sửa câu hỏi' : 'Thêm câu hỏi'}</span>}
+        />
+      </div>
 
       {error ? (
-        <div className='space-y-3 rounded-xl border border-red-200 bg-red-50 p-5 text-red-800' role='alert'>
+        <div className='space-y-3 rounded-lg border border-[#e3b4bc] bg-[#fbeff1] p-5 text-[#7d182b]' role='alert'>
           <p>{error}</p>
           <Link className='font-semibold underline' to='/teacher/questions'>
             Về danh sách câu hỏi
