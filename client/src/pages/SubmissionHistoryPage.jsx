@@ -36,7 +36,7 @@ export default function SubmissionHistoryPage() {
   }, []);
 
   const handleDelete = async (item) => {
-    if (!window.confirm('Xóa bài làm này? Bạn sẽ có thể làm lại đề này từ đầu.')) return;
+    if (!window.confirm('Xóa bài làm này? Hành động này sẽ xóa lịch sử bài làm.')) return;
 
     setDeletingId(item._id);
     setError('');
@@ -52,64 +52,123 @@ export default function SubmissionHistoryPage() {
   };
 
   return (
-    <div className='space-y-4'>
-      <div className='flex items-center justify-between'>
-        <h1 className='text-2xl font-semibold text-slate-900'>Lịch sử làm bài</h1>
-        <Link to='/exams' className='text-sm font-medium text-indigo-600 hover:underline'>
-          Danh sách đề
-        </Link>
-      </div>
+    <div className='min-h-screen bg-[#f0f0ef] !text-[#202127] font-sans py-10 px-4'>
+      <div className='mx-auto max-w-4xl space-y-6'>
+        {/* Header trang lịch sử */}
+        <div className='flex flex-wrap items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-gray-200 shadow-sm'>
+          <div>
+            <p className='text-xs font-bold text-[#951e34] uppercase tracking-wider mb-1'>Khu vực học sinh</p>
+            <h1 className='text-2xl font-bold !text-[#202127]'>Lịch sử làm bài</h1>
+            <p className='text-sm !text-gray-500 mt-0.5'>Xem lại kết quả các bài thi và các phiên làm bài trước đó.</p>
+          </div>
+          <Link
+            to='/exams'
+            className='px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-sm font-semibold !text-[#202127] transition flex items-center gap-2'
+          >
+            ← Về danh sách đề
+          </Link>
+        </div>
 
-      {loading && <p>Đang tải...</p>}
-      {error && <p className='rounded bg-red-50 p-3 text-red-700'>{error}</p>}
-      {!loading && !error && items.length === 0 && <p>Bạn chưa làm đề nào.</p>}
+        {error && (
+          <div className='rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700'>
+            {error}
+          </div>
+        )}
 
-      <div className='space-y-3'>
-        {items.map((item) => {
-          const submitted = item.status === 'submitted';
-          const resumable = !submitted && item._id === activeSubmissionId;
+        {loading && (
+          <div className='bg-white rounded-2xl p-12 text-center border border-gray-200 shadow-sm'>
+            <p className='text-sm font-medium !text-gray-500'>Đang tải lịch sử làm bài...</p>
+          </div>
+        )}
 
-          return (
-            <div
-              key={item._id}
-              className='flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-4'
-            >
-              <div>
-                <p className='font-semibold text-slate-900'>{item.exam?.title || 'Đề đã bị xóa'}</p>
-                <p className='text-sm text-slate-500'>
-                  {item.exam?.subject ? `${item.exam.subject} · ` : ''}
-                  {formatDateTime(item.submittedAt || item.startedAt)}
-                </p>
-                <p className='text-sm text-slate-700'>
-                  {submitted
-                    ? `Điểm ${item.score}/10 · Đúng ${item.correctCount}/${item.total}`
-                    : 'Đang làm dở (chưa nộp)'}
-                </p>
-              </div>
-
-              <div className='flex items-center gap-3 text-sm'>
-                {submitted && (
-                  <Link to={`/submissions/${item._id}`} className='text-indigo-600 hover:underline'>
-                    Xem kết quả
-                  </Link>
-                )}
-                {resumable && (
-                  <Link to={`/exams/${item.exam._id}/take`} className='text-indigo-600 hover:underline'>
-                    Tiếp tục làm
-                  </Link>
-                )}
-                <button
-                  type='button'
-                  disabled={deletingId === item._id}
-                  onClick={() => handleDelete(item)}
-                  className='text-red-600 hover:underline disabled:opacity-50'
-                >
-                  Xóa
-                </button>
-              </div>
+        {!loading && !error && items.length === 0 && (
+          <div className='bg-white rounded-2xl p-12 text-center border border-gray-200 shadow-sm space-y-3'>
+            <p className='text-base font-medium !text-gray-600'>Bạn chưa làm đề thi nào.</p>
+            <div>
+              <Link
+                to='/exams'
+                className='inline-block px-5 py-2.5 rounded-xl bg-[#951e34] text-white text-sm font-bold hover:bg-[#7a182a] shadow-sm transition'
+              >
+                Khám phá danh sách đề thi →
+              </Link>
             </div>
-          );
-        })}
+          </div>
+        )}
+
+        {/* Danh sách các item lịch sử */}
+        <div className='space-y-4'>
+          {items.map((item) => {
+            const submitted = item.status === 'submitted';
+            const resumable = !submitted && item._id === activeSubmissionId;
+
+            return (
+              <div
+                key={item._id}
+                className='flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm hover:shadow-md transition'
+              >
+                <div className='space-y-1.5'>
+                  <div className='flex items-center gap-2.5'>
+                    <h2 className='font-bold text-base !text-[#202127]'>{item.exam?.title || 'Đề đã bị xóa'}</h2>
+                    <span
+                      className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                        submitted
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-amber-50 text-amber-700 border border-amber-200'
+                      }`}
+                    >
+                      {submitted ? 'Đã nộp bài' : 'Đang làm dở'}
+                    </span>
+                  </div>
+
+                  <p className='text-xs !text-gray-500 flex items-center gap-2'>
+                    {item.exam?.subject && <span className='font-medium text-[#951e34]'>{item.exam.subject}</span>}
+                    {item.exam?.subject && <span>·</span>}
+                    <span>{formatDateTime(item.submittedAt || item.startedAt)}</span>
+                  </p>
+
+                  <div className='pt-1'>
+                    {submitted ? (
+                      <span className='text-sm font-bold text-[#951e34] bg-red-50 px-3 py-1 rounded-lg inline-block border border-red-100'>
+                        Điểm: {item.score} / 10 (Đúng {item.correctCount}/{item.total} câu)
+                      </span>
+                    ) : (
+                      <span className='text-sm font-medium text-amber-800'>
+                        Phiên làm bài chưa hoàn tất (chưa nộp)
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className='flex items-center gap-3 text-sm'>
+                  {submitted && (
+                    <Link
+                      to={`/submissions/${item._id}`}
+                      className='px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 font-semibold !text-[#202127] transition'
+                    >
+                      Xem kết quả
+                    </Link>
+                  )}
+                  {resumable && item.exam?._id && (
+                    <Link
+                      to={`/exams/${item.exam._id}/take`}
+                      className='px-4 py-2 rounded-xl bg-[#951e34] text-white font-bold hover:bg-[#7a182a] shadow-sm transition'
+                    >
+                      Tiếp tục làm →
+                    </Link>
+                  )}
+                  <button
+                    type='button'
+                    disabled={deletingId === item._id}
+                    onClick={() => handleDelete(item)}
+                    className='px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 font-medium disabled:opacity-50 transition'
+                  >
+                    {deletingId === item._id ? 'Đang xóa...' : 'Xóa'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
