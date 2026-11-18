@@ -1,0 +1,163 @@
+.user-manage {
+  display: grid;
+  gap: 1.5rem;
+  color: var(--color-ink);
+  text-align: left;
+}
+
+.user-manage__count {
+  display: grid;
+  min-width: 96px;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-line-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.user-manage__count strong {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.user-manage__count span {
+  color: var(--color-ink-muted);
+  font-size: 0.75rem;
+}
+
+.user-manage__panel {
+  overflow: hidden;
+  border: 1px solid var(--color-line-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.user-manage__table-wrap {
+  overflow-x: auto;
+}
+
+.user-manage__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.user-manage__table th,
+.user-manage__table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-line-soft);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.user-manage__table th {
+  background: var(--color-page);
+  color: var(--color-ink-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.user-manage__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.user-manage__table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-page) 68%, var(--color-surface));
+}
+
+.user-manage__name {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.user-manage__action-cell {
+  text-align: right !important;
+}
+
+.user-manage__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.user-manage__notice {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-md);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+@media (max-width: 700px) {
+  .user-manage__count {
+    min-width: 80px;
+  }
+
+  .user-manage__table-wrap {
+    overflow: visible;
+    padding: 10px;
+  }
+
+  .user-manage__table,
+  .user-manage__table tbody,
+  .user-manage__table tr,
+  .user-manage__table td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .user-manage__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+  }
+
+  .user-manage__table tbody tr {
+    margin-bottom: 10px;
+    padding: 4px 12px;
+    border: 1px solid var(--color-line-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .user-manage__table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .user-manage__table td {
+    display: grid;
+    grid-template-columns: minmax(82px, 0.7fr) minmax(0, 1.5fr);
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--color-line-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .user-manage__table td::before {
+    content: attr(data-label);
+    color: var(--color-ink-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .user-manage__table td:last-child {
+    border-bottom: 0;
+  }
+
+  .user-manage__action-cell {
+    text-align: left !important;
+  }
+}

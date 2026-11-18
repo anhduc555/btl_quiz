@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import api from '../services/api'; // Dùng api mặc định để gọi thẳng
-import { styles } from '../components/teacher/styles';
-import { Badge, Notice, PageHeader, StateBox } from '../components/teacher/ui';
+import { Link, useParams } from 'react-router-dom';
+import api from '../services/api';
+import Badge from '../components/ui/Badge';
+import EmptyState from '../components/ui/EmptyState';
+import ErrorState from '../components/ui/ErrorState';
+import LoadingState from '../components/ui/LoadingState';
+import PageHeader from '../components/ui/PageHeader';
 
-const LETTERS = ['A', 'B', 'C', 'D'];
+const outlineLinkClass =
+  'inline-flex min-h-11 items-center rounded-md border border-line bg-surface px-4 py-2.5 font-semibold text-ink no-underline hover:bg-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+const primaryLinkClass =
+  'inline-flex min-h-11 items-center rounded-md bg-brand px-4 py-2.5 font-semibold text-surface no-underline hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 const ExamDetail = () => {
   const { id } = useParams();
@@ -15,9 +21,7 @@ const ExamDetail = () => {
 
   useEffect(() => {
     let active = true;
-
-    api
-      .get(`/exams/${id}`)
+    api.get(`/exams/${id}`)
       .then((response) => {
         if (!active) return;
         setExam(response.data);
@@ -31,50 +35,41 @@ const ExamDetail = () => {
       .finally(() => {
         if (active) setLoading(false);
       });
-
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [id, reloadKey]);
 
-  const handleRetry = () => {
+  const retryExam = () => {
     setLoading(true);
     setError(null);
     setReloadKey((key) => key + 1);
   };
 
   const backLink = (
-    <Link className={`${styles.link} text-sm`} to='/teacher/exams'>
-      ← Quay lại danh sách
+    <Link className={outlineLinkClass} to='/teacher/exams'>
+      Quay lại danh sách
     </Link>
   );
 
-  if (loading) {
-    return (
-      <section className={`${styles.page} max-w-4xl`}>
-        {backLink}
-        <div className={`${styles.card} mt-4`}>
-          <StateBox role='status'>Đang tải chi tiết đề thi…</StateBox>
-        </div>
-      </section>
-    );
-  }
+  if (loading) return <LoadingState label='Đang tải chi tiết đề thi…' />;
 
   if (error || !exam) {
     const status = error?.status;
-    const text =
-      status === 404
-        ? 'Không tìm thấy đề thi.'
-        : status === 403
-          ? error.message || 'Bạn không có quyền truy cập đề thi này.'
-          : error?.message || 'Không tải được chi tiết đề thi. Vui lòng thử lại.';
-
+    const notFound = status === 404;
+    const forbidden = status === 403;
     return (
-      <section className={`${styles.page} max-w-4xl`}>
-        {backLink}
-        <div className='mt-4'>
-          <Notice onAction={status === 404 || status === 403 ? undefined : handleRetry}>{text}</Notice>
-        </div>
+      <section className='space-y-4'>
+        <ErrorState
+          title={notFound ? 'Không tìm thấy đề thi' : forbidden ? 'Không có quyền truy cập' : undefined}
+          message={
+            notFound
+              ? 'Đề thi không tồn tại hoặc đã bị xóa.'
+              : forbidden
+                ? error.message || 'Bạn không có quyền truy cập đề thi này.'
+                : error?.message || 'Không tải được chi tiết đề thi. Vui lòng thử lại.'
+          }
+          onRetry={notFound || forbidden ? undefined : retryExam}
+        />
+        <div>{backLink}</div>
       </section>
     );
   }
@@ -83,70 +78,53 @@ const ExamDetail = () => {
   const isDraft = exam.status === 'draft';
 
   return (
-    <section className={`${styles.page} max-w-4xl`} aria-labelledby='exam-detail-title'>
-      {backLink}
-      <div className='mt-4'>
-        <PageHeader
-          title={<span id='exam-detail-title' className='break-words'>{exam.title}</span>}
-          description={
-            <span className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-              <span>Môn học: {exam.subject}</span>
-              <span>Thời gian: {exam.duration} phút</span>
-              <Badge tone={isDraft ? 'draft' : 'published'}>{isDraft ? 'Nháp' : 'Đã xuất bản'}</Badge>
-            </span>
-          }
-          actions={
-            isDraft && (
-              <Link className={styles.btnPrimary} to={`/teacher/exams/edit/${exam._id}`}>
+    <section className='space-y-6'>
+      <PageHeader
+        eyebrow='Khu vực giảng viên'
+        title={exam.title}
+        description={`Môn học: ${exam.subject} · Thời gian: ${exam.duration} phút · ${questions.length} câu`}
+        actions={(
+          <div className='flex flex-wrap items-center gap-2'>
+            <Badge kind='exam' status={exam.status} />
+            {isDraft && (
+              <Link className={primaryLinkClass} to={`/teacher/exams/edit/${exam._id}`}>
                 Sửa đề thi
               </Link>
-            )
-          }
-        />
-      </div>
-
-      <h2 className='mb-3 border-b border-[#dcdcda] pb-2 text-lg font-semibold text-[#202127]' style={{ fontSize: '1.125rem', textAlign: 'left', margin: '0 0 0.75rem' }}>
-        Danh sách câu hỏi ({questions.length} câu)
-      </h2>
+            )}
+            {backLink}
+          </div>
+        )}
+      />
 
       {questions.length === 0 ? (
-        <div className={styles.card}>
-          <StateBox>Đề thi này chưa có câu hỏi nào.</StateBox>
-        </div>
+        <EmptyState title='Đề thi chưa có câu hỏi' message='Thêm câu hỏi để hoàn thiện đề thi.' />
       ) : (
-        <ol className='m-0 list-none space-y-4 p-0'>
-          {questions.map((q, index) => (
-            <li key={q._id} className={`${styles.card} p-4`}>
-              <p className='mb-3 break-words font-semibold text-[#202127]'>
-                <span className='mr-1 text-[#951e34]'>Câu {index + 1}.</span>
-                {q.content}
-              </p>
-              <ul className='m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2'>
-                {(q.options || []).map((opt, i) => {
-                  const correct = i === q.correctIndex;
+        <section className='space-y-4' aria-label='Danh sách câu hỏi trong đề'>
+          {questions.map((question, index) => (
+            <article key={question._id || index} className='space-y-4 rounded-md border border-line-soft bg-surface p-4 shadow-card sm:p-5'>
+              <h2 className='break-words text-ui-title-sm font-semibold text-ink'>Câu {index + 1}: {question.content}</h2>
+              <div className='grid gap-3 sm:grid-cols-2'>
+                {(question.options || []).map((option, optionIndex) => {
+                  const correct = optionIndex === question.correctIndex;
                   return (
-                    <li
-                      key={i}
-                      className={`break-words rounded-lg border px-3 py-2 text-sm ${
-                        correct
-                          ? 'border-[#4a9a62] bg-[#eef7f0] font-semibold text-[#245c35]'
-                          : 'border-[#dcdcda] bg-white text-[#202127]'
-                      }`}
+                    <div
+                      key={optionIndex}
+                      className={`break-words rounded-md border p-3 text-ui-body ${correct ? 'border-success bg-success-soft font-semibold text-success' : 'border-line-soft bg-surface text-ink'}`}
                     >
-                      {LETTERS[i]}. {opt}
-                      {correct && <span className='ml-2 text-xs font-semibold'>(Đáp án đúng)</span>}
-                    </li>
+                      {['A', 'B', 'C', 'D'][optionIndex]}. {option}
+                      {correct && <span className='ml-2 text-ui-caption'>(Đáp án đúng)</span>}
+                    </div>
                   );
                 })}
-              </ul>
-              {q.explanation && (
-                <p className='mt-3 break-words rounded-lg border-l-4 border-[#951e34] bg-[#f7f7f6] px-3 py-2 text-sm text-[#3a3b42]'>
-                  <strong className='text-[#951e34]'>Lời giải:</strong> {q.explanation}
+              </div>
+              {question.explanation && (
+                <p className='break-words rounded-md border-l-4 border-brand bg-page p-3 text-ui-caption text-ink-muted'>
+                  <strong className='text-brand'>Lời giải:</strong> {question.explanation}
                 </p>
               )}
-            </li>
+            </article>
           ))}
-        </ol>
+        </section>
       )}
     </section>
   );

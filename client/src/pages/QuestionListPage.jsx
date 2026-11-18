@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import Badge from '../components/ui/Badge';
+import Button from '../components/ui/Button';
+import EmptyState from '../components/ui/EmptyState';
+import ErrorState from '../components/ui/ErrorState';
+import LoadingState from '../components/ui/LoadingState';
+import PageHeader from '../components/ui/PageHeader';
+import Select from '../components/ui/Select';
 import Pagination from '../components/Pagination';
-import { styles } from '../components/teacher/styles';
-import { Badge, Notice, PageHeader, StateBox } from '../components/teacher/ui';
 import {
   deleteQuestion,
   getQuestions,
@@ -10,14 +15,12 @@ import {
 } from '../services/questionService';
 
 const PAGE_LIMIT = 10;
-
 const getQuestionId = (question) => question.id || question._id;
 
-const getDifficultyLabel = (difficulty) => ({
-  easy: 'Dễ',
-  medium: 'Trung bình',
-  hard: 'Khó',
-}[difficulty] || difficulty);
+const primaryLinkClass =
+  'inline-flex min-h-11 items-center justify-center rounded-md bg-brand px-4 py-2.5 font-semibold text-surface no-underline transition-colors hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+const outlineLinkClass =
+  'inline-flex min-h-11 items-center rounded-md border border-line px-3 py-2 font-semibold text-ink no-underline hover:bg-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 export default function QuestionListPage() {
   const location = useLocation();
@@ -30,12 +33,12 @@ export default function QuestionListPage() {
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState('');
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [subjectsError, setSubjectsError] = useState('');
   const [message, setMessage] = useState(location.state?.message || '');
 
   useEffect(() => {
     let active = true;
-
     getQuestions({ subject, page, limit: PAGE_LIMIT })
       .then(({ data }) => {
         if (!active) return;
@@ -45,28 +48,28 @@ export default function QuestionListPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(
-          err.response?.data?.message || 'Không tải được danh sách câu hỏi.',
-        );
+        setError(err.response?.data?.message || 'Không tải được danh sách câu hỏi.');
       })
       .finally(() => {
         if (active) setLoading(false);
       });
-
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [page, refreshVersion, subject]);
 
   useEffect(() => {
+    let active = true;
     getSubjects()
-      .then(({ data }) => setSubjects(data))
+      .then(({ data }) => { if (active) setSubjects(data); })
       .catch((err) => {
-        setSubjectsError(
-          err.response?.data?.message || 'Không tải được danh sách môn học.',
-        );
+        if (active) setSubjectsError(err.response?.data?.message || 'Không tải được danh sách môn học.');
       });
+    return () => { active = false; };
   }, []);
+
+  const retryList = () => {
+    setLoading(true);
+    setRefreshVersion((version) => version + 1);
+  };
 
   const handleSubjectChange = (event) => {
     setLoading(true);
@@ -75,69 +78,77 @@ export default function QuestionListPage() {
   };
 
   const handleDelete = async (question) => {
-    const confirmed = window.confirm(
-      'Bạn có chắc muốn xóa câu hỏi này? Thao tác này không thể hoàn tác.',
-    );
-    if (!confirmed) return;
-
+    if (!window.confirm('Bạn có chắc muốn xóa câu hỏi này? Thao tác này không thể hoàn tác.')) return;
     const id = getQuestionId(question);
     setDeletingId(id);
-    setError('');
+    setActionError('');
     setMessage('');
-
     try {
       await deleteQuestion(id);
       setMessage('Đã xóa câu hỏi.');
       setLoading(true);
-
-      if (items.length === 1 && page > 1) {
-        setPage((currentPage) => currentPage - 1);
-      } else {
-        setRefreshVersion((currentVersion) => currentVersion + 1);
-      }
+      if (items.length === 1 && page > 1) setPage((currentPage) => currentPage - 1);
+      else setRefreshVersion((version) => version + 1);
     } catch (err) {
-      setError(err.response?.data?.message || 'Không xóa được câu hỏi.');
+      // Lỗi khi xóa chỉ báo trên trang, không che mất danh sách đang hiển thị.
+      setActionError(err.response?.data?.message || 'Không xóa được câu hỏi.');
     } finally {
       setDeletingId('');
     }
   };
 
+  const addQuestionLink = (
+    <Link className={primaryLinkClass} to='/teacher/questions/new'>
+      Thêm câu hỏi
+    </Link>
+  );
+
+  const renderActions = (question, id, className) => (
+    <div className={className}>
+      <Link className={outlineLinkClass} to={`/teacher/questions/${id}/edit`}>Sửa</Link>
+      <Button
+        size='sm'
+        variant='danger'
+        loading={deletingId === id}
+        loadingText='Đang xóa…'
+        disabled={Boolean(deletingId && deletingId !== id)}
+        onClick={() => handleDelete(question)}
+      >
+        Xóa
+      </Button>
+    </div>
+  );
+
   return (
-    <section className={styles.page} aria-labelledby='question-list-title'>
+    <section className='space-y-6' aria-labelledby='question-list-title'>
       <PageHeader
-        title={<span id='question-list-title'>Ngân hàng câu hỏi</span>}
+        id='question-list-title'
+        eyebrow='Khu vực giảng viên'
+        title='Ngân hàng câu hỏi'
         description='Quản lý câu hỏi và lựa chọn dùng trong các đề thi.'
-        actions={
-          <Link className={styles.btnPrimary} to='/teacher/questions/new'>
-            Thêm câu hỏi
-          </Link>
-        }
+        actions={addQuestionLink}
       />
 
       {message && (
-        <Notice tone='success' onDismiss={() => setMessage('')}>
+        <p className='rounded-md border border-success bg-success-soft px-4 py-3 text-ui-caption text-success' role='status'>
           {message}
-        </Notice>
+        </p>
       )}
-      {error && (
-        <Notice
-          onAction={() => {
-            setLoading(true);
-            setRefreshVersion((currentVersion) => currentVersion + 1);
-          }}
-        >
-          {error}
-        </Notice>
+      {actionError && (
+        <div className='rounded-md border border-danger bg-danger-soft px-4 py-3'>
+          <ErrorState layout='inline' title={null} message={actionError} />
+        </div>
       )}
-      {subjectsError && <Notice tone='warning'>{subjectsError}</Notice>}
+      {subjectsError && (
+        <p className='rounded-md border border-warning bg-warning-soft px-4 py-3 text-ui-caption text-warning' role='alert'>
+          {subjectsError}
+        </p>
+      )}
 
-      <div className='mb-4 sm:max-w-sm'>
-        <label className={styles.label} htmlFor='question-subject-filter'>
-          Lọc theo môn học
-        </label>
-        <select
+      <div className='max-w-sm'>
+        <Select
           id='question-subject-filter'
-          className={styles.input}
+          label='Lọc theo môn học'
           value={subject}
           onChange={handleSubjectChange}
         >
@@ -145,61 +156,44 @@ export default function QuestionListPage() {
           {subjects.map((item) => (
             <option key={item} value={item}>{item}</option>
           ))}
-        </select>
+        </Select>
       </div>
 
-      <div className={`${styles.card} overflow-hidden`}>
+      <div className='overflow-hidden rounded-md border border-line-soft bg-surface shadow-card'>
         {loading ? (
-          <StateBox role='status'>Đang tải câu hỏi…</StateBox>
+          <LoadingState label='Đang tải câu hỏi…' />
+        ) : error ? (
+          <ErrorState message={error} onRetry={retryList} />
         ) : items.length === 0 ? (
-          <StateBox>
-            {error
-              ? 'Chưa thể hiển thị danh sách câu hỏi.'
-              : subject
-                ? 'Không có câu hỏi nào thuộc môn học này.'
-                : 'Chưa có câu hỏi nào. Chọn “Thêm câu hỏi” để bắt đầu.'}
-          </StateBox>
+          <EmptyState
+            title='Chưa có câu hỏi'
+            message={subject ? 'Không có câu hỏi nào thuộc môn học này.' : 'Thêm câu hỏi để bắt đầu tạo đề thi.'}
+            action={subject ? undefined : addQuestionLink}
+          />
         ) : (
           <>
             <div className='hidden overflow-x-auto md:block'>
-              <table className='w-full border-collapse text-left text-sm'>
-                <thead className='border-b border-[#dcdcda] bg-[#f7f7f6]'>
+              <table className='w-full border-collapse text-left text-ui-caption'>
+                <thead className='bg-page text-ui-label uppercase tracking-wide text-ink-muted'>
                   <tr>
-                    <th className={styles.th} scope='col'>Nội dung</th>
-                    <th className={styles.th} scope='col'>Môn</th>
-                    <th className={styles.th} scope='col'>Độ khó</th>
-                    <th className={`${styles.th} text-right`} scope='col'>Thao tác</th>
+                    <th className='px-4 py-3 font-semibold' scope='col'>Nội dung</th>
+                    <th className='px-4 py-3 font-semibold' scope='col'>Môn</th>
+                    <th className='px-4 py-3 font-semibold' scope='col'>Độ khó</th>
+                    <th className='px-4 py-3 text-right font-semibold' scope='col'>Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className='divide-y divide-[#ececea]'>
+                <tbody className='divide-y divide-line-soft'>
                   {items.map((question) => {
                     const id = getQuestionId(question);
                     return (
-                      <tr key={id} className='align-top hover:bg-[#fafaf9]'>
-                        <td className='max-w-xl px-4 py-4 text-[#202127]'>
+                      <tr key={id} className='align-top hover:bg-page/70'>
+                        <td className='max-w-xl px-4 py-4 text-ink'>
                           <p className='line-clamp-2 break-words' title={question.content}>{question.content}</p>
                         </td>
-                        <td className='max-w-[12rem] break-words px-4 py-4 text-[#3a3b42]'>{question.subject}</td>
+                        <td className='max-w-[12rem] break-words px-4 py-4 text-ink-muted'>{question.subject}</td>
+                        <td className='px-4 py-4'><Badge kind='difficulty' status={question.difficulty} /></td>
                         <td className='px-4 py-4'>
-                          <Badge tone={question.difficulty}>{getDifficultyLabel(question.difficulty)}</Badge>
-                        </td>
-                        <td className='px-4 py-4'>
-                          <div className='flex justify-end gap-2'>
-                            <Link
-                              className={`${styles.btnSecondary} ${styles.btnSmall}`}
-                              to={`/teacher/questions/${id}/edit`}
-                            >
-                              Sửa
-                            </Link>
-                            <button
-                              className={`${styles.btnDanger} ${styles.btnSmall}`}
-                              type='button'
-                              disabled={deletingId === id}
-                              onClick={() => handleDelete(question)}
-                            >
-                              {deletingId === id ? 'Đang xóa…' : 'Xóa'}
-                            </button>
-                          </div>
+                          {renderActions(question, id, 'flex flex-wrap justify-end gap-2')}
                         </td>
                       </tr>
                     );
@@ -212,30 +206,11 @@ export default function QuestionListPage() {
               {items.map((question) => {
                 const id = getQuestionId(question);
                 return (
-                  <article className='rounded-lg border border-[#dcdcda] p-4' key={id}>
-                    <h2 className='m-0 break-words text-base font-semibold text-[#202127]' style={{ fontSize: '1rem', margin: 0, textAlign: 'left' }}>
-                      {question.content}
-                    </h2>
-                    <p className={`mt-2 break-words ${styles.muted}`}>{question.subject}</p>
-                    <p className='mt-2'>
-                      <Badge tone={question.difficulty}>{getDifficultyLabel(question.difficulty)}</Badge>
-                    </p>
-                    <div className='mt-4 flex gap-2'>
-                      <Link
-                        className={`${styles.btnSecondary} ${styles.btnSmall}`}
-                        to={`/teacher/questions/${id}/edit`}
-                      >
-                        Sửa
-                      </Link>
-                      <button
-                        className={`${styles.btnDanger} ${styles.btnSmall}`}
-                        type='button'
-                        disabled={deletingId === id}
-                        onClick={() => handleDelete(question)}
-                      >
-                        {deletingId === id ? 'Đang xóa…' : 'Xóa'}
-                      </button>
-                    </div>
+                  <article className='space-y-3 rounded-md border border-line-soft p-4' key={id}>
+                    <h2 className='break-words text-ui-title-sm font-semibold text-ink'>{question.content}</h2>
+                    <p className='break-words text-ui-caption text-ink-muted'>{question.subject}</p>
+                    <Badge kind='difficulty' status={question.difficulty} />
+                    {renderActions(question, id, 'flex flex-wrap gap-2')}
                   </article>
                 );
               })}
