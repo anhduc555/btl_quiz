@@ -1,21 +1,39 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import api from '../services/api'; // Hoặc import service tương ứng của nhóm
+import { useAuth } from '../hooks/useAuth';
+import api from '../services/api';
 
 const StudentExamListPage = () => {
+  const { user } = useAuth();
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
 
+  // Hàm kiểm tra và lấy tên thật từ nhiều nguồn để không bao giờ bị sót
+  const getDisplayName = () => {
+    if (user?.name) return user.name;
+    
+    // Kiểm tra trong localStorage nếu có lưu tên hoặc object user
+    const localName = localStorage.getItem('userName');
+    if (localName) return localName;
+
+    try {
+      const localUser = JSON.parse(localStorage.getItem('user'));
+      if (localUser?.name) return localUser.name;
+    } catch (e) {
+      // Bỏ qua lỗi parse JSON nếu có
+    }
+
+    return 'Học sinh'; // Giá trị mặc định cuối cùng nếu không tìm thấy gì
+  };
+
   useEffect(() => {
     const fetchStudentExams = async () => {
       try {
         setLoading(true);
-        // Theo contract: GET /exams trả về danh sách, học sinh chỉ thấy published
         const res = await api.get('/exams');
         const allExams = res.data.items || res.data || [];
-        // Lọc lại chắc chắn chỉ lấy bài published cho học sinh
         const publishedExams = allExams.filter(exam => exam.status === 'published');
         setExams(publishedExams);
       } catch (err) {
@@ -32,24 +50,27 @@ const StudentExamListPage = () => {
   return (
     <div className="min-h-screen bg-[#f0f0ef] text-[#202127] font-sans">
       {/* Header hệ thống */}
-      {/* Header hệ thống */}
-    <header className="bg-white border-b border-gray-200 px-8 py-4 flex justify-between items-center shadow-sm">
-      <div className="flex items-center gap-3">
-        <div className="bg-[#951e34] text-white font-bold p-2 rounded flex items-center justify-center w-10 h-10">
-          Đ
+      <header className="bg-white border-b border-gray-200 px-8 py-4 flex justify-between items-center shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="bg-[#951e34] text-white font-bold p-2 rounded flex items-center justify-center w-10 h-10">
+            Đ
+          </div>
+          <div>
+            <h1 className="font-bold text-base leading-tight !text-[#202127]">Hệ thống thi trực tuyến</h1>
+            <p className="text-xs !text-gray-500">Khoa Công nghệ thông tin</p>
+          </div>
         </div>
-        <div>
-          <h1 className="font-bold text-base leading-tight !text-[#202127]">Hệ thống thi trực tuyến</h1>
-          <p className="text-xs !text-gray-500">Khoa Công nghệ thông tin</p>
+
+        {/* PHẦN HIỂN THỊ TÊN THẬT */}
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-medium !text-[#202127]">
+            {getDisplayName()}
+          </span>
+          <div className="w-2 h-2 rounded-full bg-black"></div>
         </div>
-      </div>
-      <div className="flex items-center gap-3">
-        {/* Lấy tên động từ user đang đăng nhập, nếu chưa có thì hiển thị chung chung hoặc ẩn đi */}
-      <span className="text-sm font-medium !text-[#202127]">
-        {localStorage.getItem('userName') || user?.name || 'Học sinh'}</span>
-        <div className="w-2 h-2 rounded-full bg-black"></div>
-      </div>
-    </header>
+      </header>
+
+      {/* Nội dung chính phía dưới giữ nguyên... */}
 
       {/* Nội dung chính */}
       {/* Nội dung chính */}
