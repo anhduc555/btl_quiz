@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
-import Badge from '../components/ui/Badge';
-import Button from '../components/ui/Button';
-import EmptyState from '../components/ui/EmptyState';
-import ErrorState from '../components/ui/ErrorState';
-import LoadingState from '../components/ui/LoadingState';
-import PageHeader from '../components/ui/PageHeader';
 import './UserManagePage.css';
 
 const formatDate = (value) => {
@@ -89,16 +83,29 @@ export default function UserManagePage() {
 
   return (
     <section className='user-manage' aria-labelledby='user-manage-title'>
-      <PageHeader
-        id='user-manage-title'
-        eyebrow='Khu vực giảng viên'
-        title='Quản lý người dùng'
-        description='Xem tài khoản đã đăng ký và xóa tài khoản không còn sử dụng.'
-        actions={<span className='user-manage__count' aria-live='polite'><strong>{loading ? '…' : users.length}</strong><span>tài khoản</span></span>}
-      />
+      <div className='user-manage__heading'>
+        <div>
+          <p className='user-manage__eyebrow'>Khu vực giảng viên</p>
+          <h1 id='user-manage-title'>Quản lý người dùng</h1>
+          <p className='user-manage__description'>
+            Xem tài khoản đã đăng ký và xóa tài khoản không còn sử dụng.
+          </p>
+        </div>
+        <div className='user-manage__count' aria-live='polite'>
+          <strong>{loading ? '…' : users.length}</strong>
+          <span>tài khoản</span>
+        </div>
+      </div>
 
       {error && (
-        <ErrorState layout='inline' message={error} onRetry={handleRetry} />
+        <div className='user-manage__notice user-manage__notice--error' role='alert'>
+          <span>{error}</span>
+          {!loading && (
+            <button className='user-manage__text-button' type='button' onClick={handleRetry}>
+              Thử lại
+            </button>
+          )}
+        </div>
       )}
 
       {message && (
@@ -109,9 +116,9 @@ export default function UserManagePage() {
 
       <div className='user-manage__panel'>
         {loading ? (
-          <LoadingState label='Đang tải danh sách người dùng…' />
+          <p className='user-manage__state' role='status'>Đang tải danh sách người dùng…</p>
         ) : users.length === 0 ? (
-          <EmptyState title='Chưa có người dùng' message='Tài khoản đã đăng ký sẽ xuất hiện ở đây.' />
+          <p className='user-manage__state'>Chưa có người dùng nào.</p>
         ) : (
           <div className='user-manage__table-wrap'>
             <table className='user-manage__table'>
@@ -132,28 +139,25 @@ export default function UserManagePage() {
                     <tr key={item.id}>
                       <td data-label='Họ tên'>
                         <span className='user-manage__name'>{item.name}</span>
-                        {isCurrentUser && <Badge className='ml-2 bg-brand-soft text-brand'>Bạn</Badge>}
+                        {isCurrentUser && <span className='user-manage__you'>Bạn</span>}
                       </td>
                       <td data-label='Email'>{item.email}</td>
                       <td data-label='Vai trò'>
-                        <Badge className={item.role === 'teacher' ? 'bg-brand-soft text-brand' : 'bg-success-soft text-success'}>
+                        <span className={`user-manage__role user-manage__role--${item.role}`}>
                           {item.role === 'teacher' ? 'Giảng viên' : 'Sinh viên'}
-                        </Badge>
+                        </span>
                       </td>
                       <td data-label='Ngày tạo'>{formatDate(item.createdAt)}</td>
                       <td data-label='Thao tác' className='user-manage__action-cell'>
-                        <Button
-                          size='sm'
-                          variant='danger'
+                        <button
+                          className='user-manage__delete'
                           type='button'
-                          disabled={isCurrentUser || Boolean(deletingId && deletingId !== item.id)}
-                          loading={deletingId === item.id}
-                          loadingText='Đang xóa…'
+                          disabled={isCurrentUser || deletingId === item.id}
                           title={isCurrentUser ? 'Bạn không thể tự xóa tài khoản của mình' : undefined}
                           onClick={() => handleDelete(item)}
                         >
-                          Xóa
-                        </Button>
+                          {deletingId === item.id ? 'Đang xóa…' : 'Xóa'}
+                        </button>
                       </td>
                     </tr>
                   );

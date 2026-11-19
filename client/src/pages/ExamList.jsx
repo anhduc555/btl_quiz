@@ -1,150 +1,142 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { deleteExam, getExams, publishExam } from '../services/examService';
-import Badge from '../components/ui/Badge';
-import Button from '../components/ui/Button';
-import EmptyState from '../components/ui/EmptyState';
-import ErrorState from '../components/ui/ErrorState';
-import LoadingState from '../components/ui/LoadingState';
-import PageHeader from '../components/ui/PageHeader';
+// SỬA CHỖ NÀY: Import thêm publishExam và deleteExam từ service thay vì dùng axios localhost
+import { getExams, publishExam, deleteExam } from '../services/examService'; 
 
 const ExamList = () => {
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [busyId, setBusyId] = useState('');
-  const [busyAction, setBusyAction] = useState('');
 
-  const loadExams = useCallback(async () => {
-    try {
-      const response = await getExams();
-      setExams(response.data.items || response.data || []);
-      setError('');
-    } catch (err) {
-      setError(err.response?.data?.message || 'Không tải được danh sách đề thi.');
-    } finally {
-      setLoading(false);
-    }
+ useEffect(() => {
+    // Khai báo một hàm async con và gọi nó ngay lập tức bên trong
+    (async () => {
+      try {
+        setLoading(true);
+        const res = await getExams();
+        setExams(res.data.items || res.data || []); 
+      } catch (error) {
+        console.error('Lỗi khi tải danh sách đề thi:', error);
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
-
-  useEffect(() => {
-    let active = true;
-    getExams()
-      .then((response) => {
-        if (!active) return;
-        setExams(response.data.items || response.data || []);
-        setError('');
-      })
-      .catch((err) => {
-        if (active) setError(err.response?.data?.message || 'Không tải được danh sách đề thi.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, []);
-
-  const retryExams = () => {
-    setLoading(true);
-    loadExams();
-  };
 
   const handlePublish = async (examId) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xuất bản đề thi này? Học sinh sẽ có thể thấy và làm bài.')) return;
-    setBusyId(examId);
-    setBusyAction('publish');
-    try {
-      await publishExam(examId);
-      window.alert('Đã xuất bản đề thi thành công!');
-      setExams((current) => current.map((exam) => exam._id === examId ? { ...exam, status: 'published' } : exam));
-    } catch (err) {
-      console.error('Lỗi khi xuất bản:', err);
-      window.alert(err.response?.data?.message || 'Có lỗi xảy ra khi xuất bản đề thi. Vui lòng thử lại.');
-    } finally {
-      setBusyId('');
-      setBusyAction('');
+    if (window.confirm('Bạn có chắc chắn muốn xuất bản đề thi này? Học sinh sẽ có thể thấy và làm bài.')) {
+      try {
+        // SỬA CHỖ NÀY: Dùng hàm publishExam từ service chung của nhóm
+        await publishExam(examId);
+        
+        alert('Đã xuất bản đề thi thành công!');
+        setExams(exams.map(exam => 
+          exam._id === examId ? { ...exam, status: 'published' } : exam
+        ));
+      } catch (error) {
+        console.error('Lỗi khi xuất bản:', error);
+        alert('Có lỗi xảy ra khi xuất bản đề thi. Vui lòng thử lại.');
+      }
     }
   };
 
   const handleDelete = async (examId) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa đề thi này không?')) return;
-    setBusyId(examId);
-    setBusyAction('delete');
-    try {
-      await deleteExam(examId);
-      window.alert('Đã xóa đề thi thành công!');
-      setExams((current) => current.filter((exam) => exam._id !== examId));
-    } catch (err) {
-      console.error('Lỗi khi xóa:', err);
-      window.alert(err.response?.status === 409
-        ? 'Không thể xóa đề thi đã có học sinh làm bài!'
-        : err.response?.data?.message || 'Có lỗi xảy ra khi xóa đề thi. Không đủ quyền hoặc lỗi server.');
-    } finally {
-      setBusyId('');
-      setBusyAction('');
+    if (window.confirm('Bạn có chắc chắn muốn xóa đề thi này không?')) {
+      try {
+        // SỬA CHỖ NÀY: Dùng hàm deleteExam từ service chung của nhóm
+        await deleteExam(examId);
+        
+        alert('Đã xóa đề thi thành công!');
+        setExams(exams.filter(exam => exam._id !== examId));
+      } catch (error) {
+        console.error('Lỗi khi xóa:', error);
+        if (error.response?.status === 409) {
+          alert('Không thể xóa đề thi đã có học sinh làm bài!');
+        } else {
+          alert('Có lỗi xảy ra khi xóa đề thi. Không đủ quyền hoặc lỗi server.');
+        }
+      }
     }
   };
 
-  const createExamLink = (
-    <Link
-      to='/teacher/exams/create'
-      className='inline-flex min-h-11 items-center justify-center rounded-md bg-brand px-4 py-2.5 font-semibold text-surface no-underline hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
-    >
-      Tạo đề thi mới
-    </Link>
-  );
-
   return (
-    <section className='space-y-6'>
-      <PageHeader
-        eyebrow='Khu vực giảng viên'
-        title='Danh sách đề thi'
-        description='Quản lý đề thi, trạng thái xuất bản và câu hỏi được chọn.'
-        actions={createExamLink}
-      />
-
-      <div className='overflow-hidden rounded-md border border-line-soft bg-surface shadow-card'>
-        {loading ? <LoadingState label='Đang tải danh sách đề thi…' /> : error ? (
-          <ErrorState message={error} onRetry={retryExams} />
-        ) : exams.length === 0 ? (
-          <EmptyState title='Chưa có đề thi' message='Tạo đề thi đầu tiên để bắt đầu.' action={createExamLink} />
-        ) : (
-          <div className='overflow-x-auto'>
-            <table className='w-full min-w-[760px] border-collapse text-left text-ui-caption'>
-              <thead className='bg-page text-ui-label uppercase tracking-wide text-ink-muted'>
-                <tr className='border-b border-line-soft'>
-                  <th className='p-3 font-semibold' scope='col'>Tên đề thi</th>
-                  <th className='p-3 font-semibold' scope='col'>Môn học</th>
-                  <th className='p-3 text-center font-semibold' scope='col'>Số câu hỏi</th>
-                  <th className='p-3 text-center font-semibold' scope='col'>Thời gian</th>
-                  <th className='p-3 text-center font-semibold' scope='col'>Trạng thái</th>
-                  <th className='p-3 text-right font-semibold' scope='col'>Thao tác</th>
+    <div className="p-6 max-w-5xl mx-auto text-white">
+      <h2 className="text-2xl font-bold mb-4 text-center">Danh sách Đề thi</h2>
+      <div className="text-center mb-6">
+        <Link to="/teacher/exams/create" className="text-blue-400 hover:underline text-lg font-semibold">
+          + Tạo đề thi mới
+        </Link>
+      </div>
+      
+      {loading ? (
+        <p className="text-center text-gray-400">Đang tải dữ liệu...</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse bg-gray-800 rounded-lg overflow-hidden shadow-lg">
+            <thead className="bg-gray-700">
+              <tr className="border-b border-gray-600">
+                <th className="p-3">Tên đề thi</th>
+                <th className="p-3">Môn học</th>
+                <th className="p-3 text-center">Số câu hỏi</th>
+                <th className="p-3 text-center">Thời gian</th>
+                <th className="p-3 text-center">Trạng thái</th>
+                <th className="p-3 text-center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {exams.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="p-6 text-center text-gray-400 italic">
+                    Chưa có đề thi nào
+                  </td>
                 </tr>
-              </thead>
-              <tbody className='divide-y divide-line-soft'>
-                {exams.map((exam) => (
-                  <tr key={exam._id} className='hover:bg-page/70'>
-                    <td className='max-w-sm p-3 font-semibold text-ink'>{exam.title}</td>
-                    <td className='p-3 text-ink-muted'>{exam.subject}</td>
-                    <td className='p-3 text-center font-semibold text-ink'>{exam.questionCount || 0}</td>
-                    <td className='p-3 text-center text-ink-muted'>{exam.duration} phút</td>
-                    <td className='p-3 text-center'><Badge kind='exam' status={exam.status} /></td>
-                    <td className='p-3'>
-                      <div className='flex flex-wrap justify-end gap-2'>
-                        <Link className='inline-flex min-h-11 items-center rounded-md border border-line px-3 py-2 font-semibold text-ink no-underline hover:bg-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand' to={`/teacher/exams/${exam._id}`}>Xem</Link>
-                        {exam.status === 'draft' && <Link className='inline-flex min-h-11 items-center rounded-md border border-line px-3 py-2 font-semibold text-ink no-underline hover:bg-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand' to={`/teacher/exams/edit/${exam._id}`}>Sửa</Link>}
-                        {exam.status === 'draft' && <Button size='sm' loading={busyId === exam._id && busyAction === 'publish'} loadingText='Đang lưu…' disabled={Boolean(busyId)} onClick={() => handlePublish(exam._id)}>Xuất bản</Button>}
-                        <Button size='sm' variant='danger' loading={busyId === exam._id && busyAction === 'delete'} loadingText='Đang xóa…' disabled={Boolean(busyId)} onClick={() => handleDelete(exam._id)}>Xóa</Button>
-                      </div>
+              ) : (
+                exams.map((exam) => (
+                  <tr key={exam._id} className="border-b border-gray-700 hover:bg-gray-700 transition">
+                    <td className="p-3 font-medium">{exam.title}</td>
+                    <td className="p-3">{exam.subject}</td>
+                    <td className="p-3 text-center text-blue-300 font-bold">{exam.questionCount || 0}</td>
+                    <td className="p-3 text-center">{exam.duration} phút</td>
+                    <td className="p-3 text-center capitalize">
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${exam.status === 'published' ? 'bg-green-600 text-white' : 'bg-gray-500 text-gray-200'}`}>
+                        {exam.status === 'published' ? 'Đã xuất bản' : 'Nháp'}
+                      </span>
+                    </td>
+                    <td className="p-3 text-center flex justify-center items-center gap-2">
+                      <Link to={`/teacher/exams/${exam._id}`} className="text-blue-400 hover:text-blue-300 hover:underline font-medium px-2 py-1">
+                        Xem
+                      </Link>
+                      
+                      {/* SỬA CHỖ NÀY: Thêm nút Sửa (chỉ hiện khi là bản nháp) */}
+                      {exam.status === 'draft' && (
+                        <Link to={`/teacher/exams/edit/${exam._id}`} className="text-yellow-400 hover:text-yellow-300 hover:underline font-medium px-2 py-1">
+                          Sửa
+                        </Link>
+                      )}
+                      
+                      {exam.status === 'draft' && (
+                        <button 
+                          onClick={() => handlePublish(exam._id)} 
+                          className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1 rounded text-sm transition shadow"
+                        >
+                          Xuất bản
+                        </button>
+                      )}
+
+                      <button 
+                        onClick={() => handleDelete(exam._id)} 
+                        className="bg-red-600 hover:bg-red-500 text-white px-3 py-1 rounded text-sm transition shadow"
+                      >
+                        Xóa
+                      </button>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </section>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 };
 
