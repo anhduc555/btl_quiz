@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import PageContainer from '../components/ui/PageContainer';
+import PageHeader from '../components/ui/PageHeader';
 
 export default function RegisterPage() {
   const { login } = useAuth();
@@ -16,7 +20,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (event) => {
-    setForm({ ...form, [event.target.name]: event.target.value });
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   };
 
   const handleSubmit = async (event) => {
@@ -24,84 +28,90 @@ export default function RegisterPage() {
     setError('');
 
     if (form.password !== form.confirmPassword) {
-      setError('Mật khẩu nhập lại không khớp');
+      setError('Mật khẩu nhập lại không khớp.');
       return;
     }
 
     setLoading(true);
-
     try {
       const { name, email, password } = form;
-      const { data } = await api.post('/auth/register', {
-        name,
-        email,
-        password,
-      });
-
+      const { data } = await api.post('/auth/register', { name, email, password });
       login(data);
-      navigate('/exams');
+      navigate('/exams', { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Không kết nối được máy chủ');
+      setError(err.response?.data?.message || 'Không thể kết nối đến máy chủ. Vui lòng thử lại.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className='mx-auto mt-16 max-w-sm space-y-4 p-4'
-    >
-      <h1 className='text-2xl font-bold'>Đăng ký</h1>
+    <PageContainer maxWidth='4xl' className='py-10 sm:py-16'>
+      <section className='mx-auto max-w-md rounded-lg border border-line-soft bg-surface p-5 shadow-card sm:p-8'>
+        <PageHeader
+          eyebrow='Quiz Portal'
+          title='Tạo tài khoản'
+          description='Đăng ký tài khoản học sinh để tham gia các bài thi.'
+          className='mb-6'
+        />
 
-      {error && <p className='text-red-600'>{error}</p>}
+        <form onSubmit={handleSubmit} className='grid gap-5'>
+          {error && (
+            <p className='rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-ui-caption text-danger' role='alert'>
+              {error}
+            </p>
+          )}
 
-      <input
-        name='name'
-        value={form.name}
-        onChange={handleChange}
-        placeholder='Họ tên'
-        className='w-full rounded border p-2'
-        required
-      />
+          <Input
+            label='Họ và tên'
+            name='name'
+            autoComplete='name'
+            value={form.name}
+            onChange={handleChange}
+            required
+          />
+          <Input
+            label='Email'
+            name='email'
+            type='email'
+            autoComplete='email'
+            value={form.email}
+            onChange={handleChange}
+            required
+          />
+          <Input
+            label='Mật khẩu'
+            name='password'
+            type='password'
+            autoComplete='new-password'
+            hint='Mật khẩu cần có ít nhất 6 ký tự.'
+            minLength={6}
+            value={form.password}
+            onChange={handleChange}
+            required
+          />
+          <Input
+            label='Nhập lại mật khẩu'
+            name='confirmPassword'
+            type='password'
+            autoComplete='new-password'
+            value={form.confirmPassword}
+            onChange={handleChange}
+            required
+          />
 
-      <input
-        name='email'
-        type='email'
-        value={form.email}
-        onChange={handleChange}
-        placeholder='Email'
-        className='w-full rounded border p-2'
-        required
-      />
+          <Button type='submit' size='lg' loading={loading} loadingText='Đang tạo tài khoản...'>
+            Đăng ký
+          </Button>
+        </form>
 
-      <input
-        name='password'
-        type='password'
-        value={form.password}
-        onChange={handleChange}
-        placeholder='Mật khẩu (ít nhất 6 ký tự)'
-        className='w-full rounded border p-2'
-        minLength={6}
-        required
-      />
-
-      <input
-        name='confirmPassword'
-        type='password'
-        value={form.confirmPassword}
-        onChange={handleChange}
-        placeholder='Nhập lại mật khẩu'
-        className='w-full rounded border p-2'
-        required
-      />
-
-      <button
-        disabled={loading}
-        className='w-full rounded bg-blue-600 p-2 text-white'
-      >
-        {loading ? 'Đang tạo tài khoản...' : 'Đăng ký'}
-      </button>
-    </form>
+        <p className='mt-5 text-ui-body text-ink-muted'>
+          Đã có tài khoản?{' '}
+          <Link className='font-semibold text-brand underline underline-offset-2 hover:text-brand-hover' to='/login'>
+            Đăng nhập
+          </Link>
+        </p>
+      </section>
+    </PageContainer>
   );
 }

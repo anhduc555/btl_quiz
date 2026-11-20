@@ -1,10 +1,24 @@
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import PageHeader from '../components/ui/PageHeader';
+
+function Notice({ children, tone = 'danger' }) {
+  const styles = tone === 'success'
+    ? 'border-success/30 bg-success-soft text-success'
+    : 'border-danger/30 bg-danger-soft text-danger';
+
+  return (
+    <p className={`rounded-md border px-3 py-2 text-ui-caption ${styles}`} role={tone === 'success' ? 'status' : 'alert'}>
+      {children}
+    </p>
+  );
+}
 
 export default function ProfilePage() {
   const { user, updateUser } = useAuth();
-
   const [name, setName] = useState(user?.name || '');
   const [profileError, setProfileError] = useState('');
   const [profileMessage, setProfileMessage] = useState('');
@@ -24,13 +38,12 @@ export default function ProfilePage() {
     setProfileLoading(true);
 
     try {
-      const { data } = await api.put('/users/me', { name });
+      const { data } = await api.put('/users/me', { name: name.trim() });
       updateUser(data);
-      setProfileMessage('Cập nhật họ tên thành công');
+      setName(data.name || name.trim());
+      setProfileMessage('Đã cập nhật họ tên.');
     } catch (err) {
-      setProfileError(
-        err.response?.data?.message || 'Không cập nhật được hồ sơ'
-      );
+      setProfileError(err.response?.data?.message || 'Không cập nhật được hồ sơ. Vui lòng thử lại.');
     } finally {
       setProfileLoading(false);
     }
@@ -42,112 +55,93 @@ export default function ProfilePage() {
     setPasswordMessage('');
 
     if (newPassword !== confirmPassword) {
-      setPasswordError('Mật khẩu mới nhập lại không khớp');
+      setPasswordError('Mật khẩu mới nhập lại không khớp.');
       return;
     }
 
     setPasswordLoading(true);
-
     try {
-      const { data } = await api.put('/users/me/password', {
-        oldPassword,
-        newPassword,
-      });
-      setPasswordMessage(data.message);
+      const { data } = await api.put('/users/me/password', { oldPassword, newPassword });
+      setPasswordMessage(data.message || 'Đã đổi mật khẩu.');
       setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      setPasswordError(
-        err.response?.data?.message || 'Không đổi được mật khẩu'
-      );
+      setPasswordError(err.response?.data?.message || 'Không đổi được mật khẩu. Vui lòng thử lại.');
     } finally {
       setPasswordLoading(false);
     }
   };
 
   return (
-    <div className='mx-auto max-w-xl space-y-8'>
-      <h1 className='text-2xl font-bold'>Hồ sơ cá nhân</h1>
+    <div className='mx-auto max-w-3xl'>
+      <PageHeader
+        eyebrow='Tài khoản'
+        title='Hồ sơ cá nhân'
+        description='Cập nhật thông tin cá nhân và bảo vệ tài khoản của bạn.'
+      />
 
-      <form
-        onSubmit={handleProfileSubmit}
-        className='space-y-4 rounded border p-6'
-      >
-        <h2 className='text-lg font-semibold'>Thông tin tài khoản</h2>
-        <p>Email: {user?.email}</p>
-        <p>Vai trò: {user?.role}</p>
+      <div className='grid gap-6'>
+        <section className='rounded-lg border border-line-soft bg-surface p-5 shadow-card sm:p-6' aria-labelledby='profile-info-title'>
+          <h2 id='profile-info-title' className='mb-4 text-ui-title-sm font-bold text-ink'>Thông tin tài khoản</h2>
+          <dl className='mb-5 grid gap-3 rounded-md bg-page p-4 text-ui-body sm:grid-cols-2'>
+            <div>
+              <dt className='text-ui-caption text-ink-muted'>Email</dt>
+              <dd className='break-all font-medium text-ink'>{user?.email || '—'}</dd>
+            </div>
+            <div>
+              <dt className='text-ui-caption text-ink-muted'>Vai trò</dt>
+              <dd className='font-medium text-ink'>{user?.role === 'teacher' ? 'Giảng viên' : 'Học sinh'}</dd>
+            </div>
+          </dl>
 
-        {profileError && <p className='text-red-600'>{profileError}</p>}
-        {profileMessage && <p className='text-green-700'>{profileMessage}</p>}
+          <form onSubmit={handleProfileSubmit} className='grid gap-4'>
+            {profileError && <Notice>{profileError}</Notice>}
+            {profileMessage && <Notice tone='success'>{profileMessage}</Notice>}
+            <Input label='Họ và tên' autoComplete='name' value={name} onChange={(event) => setName(event.target.value)} required />
+            <div>
+              <Button type='submit' loading={profileLoading} loadingText='Đang lưu...'>Lưu thay đổi</Button>
+            </div>
+          </form>
+        </section>
 
-        <label className='block'>
-          Họ tên
-          <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            className='mt-1 w-full rounded border p-2'
-            required
-          />
-        </label>
-
-        <button
-          disabled={profileLoading}
-          className='rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50'
-        >
-          {profileLoading ? 'Đang lưu...' : 'Lưu họ tên'}
-        </button>
-      </form>
-
-      <form
-        onSubmit={handlePasswordSubmit}
-        className='space-y-4 rounded border p-6'
-      >
-        <h2 className='text-lg font-semibold'>Đổi mật khẩu</h2>
-
-        {passwordError && <p className='text-red-600'>{passwordError}</p>}
-        {passwordMessage && (
-          <p className='text-green-700'>{passwordMessage}</p>
-        )}
-
-        <input
-          type='password'
-          value={oldPassword}
-          onChange={(event) => setOldPassword(event.target.value)}
-          placeholder='Mật khẩu hiện tại'
-          autoComplete='current-password'
-          className='w-full rounded border p-2'
-          required
-        />
-
-        <input
-          type='password'
-          value={newPassword}
-          onChange={(event) => setNewPassword(event.target.value)}
-          placeholder='Mật khẩu mới (ít nhất 6 ký tự)'
-          autoComplete='new-password'
-          minLength={6}
-          className='w-full rounded border p-2'
-          required
-        />
-
-        <input
-          type='password'
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
-          placeholder='Nhập lại mật khẩu mới'
-          autoComplete='new-password'
-          className='w-full rounded border p-2'
-          required
-        />
-
-        <button
-          disabled={passwordLoading}
-          className='rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50'
-        >
-          {passwordLoading ? 'Đang đổi...' : 'Đổi mật khẩu'}
-        </button>
-      </form>
+        <section className='rounded-lg border border-line-soft bg-surface p-5 shadow-card sm:p-6' aria-labelledby='change-password-title'>
+          <h2 id='change-password-title' className='mb-4 text-ui-title-sm font-bold text-ink'>Đổi mật khẩu</h2>
+          <form onSubmit={handlePasswordSubmit} className='grid gap-4'>
+            {passwordError && <Notice>{passwordError}</Notice>}
+            {passwordMessage && <Notice tone='success'>{passwordMessage}</Notice>}
+            <Input
+              label='Mật khẩu hiện tại'
+              type='password'
+              autoComplete='current-password'
+              value={oldPassword}
+              onChange={(event) => setOldPassword(event.target.value)}
+              required
+            />
+            <Input
+              label='Mật khẩu mới'
+              type='password'
+              autoComplete='new-password'
+              minLength={6}
+              hint='Mật khẩu cần có ít nhất 6 ký tự.'
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              required
+            />
+            <Input
+              label='Nhập lại mật khẩu mới'
+              type='password'
+              autoComplete='new-password'
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              required
+            />
+            <div>
+              <Button type='submit' loading={passwordLoading} loadingText='Đang đổi mật khẩu...'>Đổi mật khẩu</Button>
+            </div>
+          </form>
+        </section>
+      </div>
     </div>
   );
 }
