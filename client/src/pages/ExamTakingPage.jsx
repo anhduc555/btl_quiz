@@ -14,9 +14,9 @@ const formatTime = (ms) => {
 };
 
 const SAVE_TEXT = {
-  saved: 'Đã lưu',
-  saving: 'Đang lưu...',
-  error: 'Chưa lưu được — sẽ thử lại khi bạn chọn đáp án',
+  saved: 'Đã lưu nháp tự động',
+  saving: 'Đang lưu nháp...',
+  error: 'Chưa lưu được — sẽ thử lại khi chọn đáp án',
 };
 
 export default function ExamTakingPage() {
@@ -36,28 +36,47 @@ export default function ExamTakingPage() {
   const goTo = useExamStore((s) => s.goTo);
   const reset = useExamStore((s) => s.reset);
 
+  const [examMeta, setExamMeta] = useState(null);
+  const [flagged, setFlagged] = useState({}); // State cục bộ đánh dấu câu hỏi xem lại (client-only)
   const [error, setError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [saveState, setSaveState] = useState('saved');
   const [now, setNow] = useState(() => Date.now());
 
-  const startedFor = useRef(null); // chặn gọi start hai lần (StrictMode)
-  const submittingRef = useRef(false); // true từ lúc bắt đầu nộp: không lưu nháp nữa
-  const autoSubmitTried = useRef(false); // hết giờ chỉ tự nộp một lần, lỗi thì để người dùng bấm lại
+  const startedFor = useRef(null);
+  const submittingRef = useRef(false);
+  const autoSubmitTried = useRef(false);
   const lastSavedRef = useRef(null);
-  // Các lần lưu nháp xếp hàng nối đuôi nhau (không bao giờ reject) để không chạy chồng và nộp bài có thể chờ chúng xong
   const saveChainRef = useRef(Promise.resolve());
 
-  // Đã có phiên làm bài hợp lệ của đúng user + đúng đề (ví dụ sau khi reload trang)
-  const hasSession = Boolean(submissionId) && storeExamId === examId && storeUserId === user.id;
+  const hasSession = Boolean(submissionId) && storeExamId === examId && storeUserId === user?.id;
 
-  // 1. Hỏi server mỗi lần mở trang xem học sinh đang ở đâu với đề này (server là nguồn đúng):
+  // Lấy thêm tiêu đề và môn học của đề thi để hiển thị trên header phòng thi (theo contract)
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/exams')
+      .then(({ data }) => {
+        if (!active) return;
+        const list = data.items || data || [];
+        const found = list.find((item) => item._id === examId);
+        if (found) setExamMeta(found);
+      })
+      .catch(() => {
+        // Không chặn phòng thi nếu gọi metadata phụ thất bại
+      });
+    return () => {
+      active = false;
+    };
+  }, [examId]);
+
+    // 1. Hỏi server mỗi lần mở trang xem học sinh đang ở đâu với đề này (server là nguồn đúng):
   //    - đang làm dở  → khôi phục câu hỏi, đáp án đã lưu và hạn chót (reload, xóa localStorage, đổi thiết bị)
   //    - đã nộp (kể cả hết giờ và bị tự nộp) → chuyển thẳng sang trang kết quả
   //    - chưa có bài nào (404) → mới gọi start để tạo bài. Có bài rồi thì không bao giờ gọi start.
   useEffect(() => {
-    if (startedFor.current === examId) return;
+    if (!user?.id || startedFor.current === examId) return;
     startedFor.current = examId;
 
     api
@@ -92,16 +111,15 @@ export default function ExamTakingPage() {
       .catch((err) => {
         setError(err.response?.data?.message || 'Không bắt đầu được bài thi.');
       });
-  }, [examId, user.id, navigate, reset, startExam]);
+  }, [examId, user?.id, navigate, reset, startExam]);
 
   // 2. Nộp bài (thủ công hoặc khi hết giờ)
   const doSubmit = useCallback(async () => {
     if (submittingRef.current) return;
-    submittingRef.current = true; // chặn mọi lần lưu nháp mới
+    submittingRef.current = true;
     setSubmitting(true);
     setSubmitError('');
 
-    // Chờ lần lưu nháp đang chạy (nếu có) xong rồi mới nộp, tránh lưu nháp ghi chồng sau khi đã nộp
     await saveChainRef.current;
 
     const { submissionId: id, answers: current } = useExamStore.getState();
@@ -122,7 +140,7 @@ export default function ExamTakingPage() {
     }
   }, [navigate, reset]);
 
-  // 3. Đồng hồ: luôn tính từ endTime (= startedAt + duration), hết giờ thì tự nộp
+  // 3. Đồng hồ: luôn tính từ endTime, hết giờ thì tự nộp
   useEffect(() => {
     if (!hasSession || !endTime) return undefined;
 
@@ -143,7 +161,7 @@ export default function ExamTakingPage() {
     };
   }, [hasSession, endTime, doSubmit]);
 
-  // 4. Tự lưu nháp sau khi đổi đáp án (debounce, các lần lưu xếp hàng)
+  // 4. Tự lưu nháp sau khi đổi đáp án (debounce)
   useEffect(() => {
     if (!hasSession) return undefined;
     if (JSON.stringify(answers) === lastSavedRef.current) return undefined;
@@ -152,7 +170,7 @@ export default function ExamTakingPage() {
       if (submittingRef.current) return;
 
       saveChainRef.current = saveChainRef.current.then(async () => {
-        if (submittingRef.current) return; // nộp bài đã bắt đầu → bỏ qua lần lưu này
+        if (submittingRef.current) return;
 
         const { submissionId: id, answers: latest } = useExamStore.getState();
         const snapshot = JSON.stringify(latest);
@@ -175,136 +193,269 @@ export default function ExamTakingPage() {
   const handleSubmitClick = () => {
     const unanswered = Object.values(answers).filter((v) => v === null).length;
     const text = unanswered
-      ? `Bạn còn ${unanswered} câu chưa trả lời (tính là sai). Vẫn nộp bài?`
-      : 'Bạn chắc chắn muốn nộp bài?';
+      ? `Bạn còn ${unanswered} câu chưa trả lời (tính là sai). Bạn vẫn muốn nộp bài chứ?`
+      : 'Bạn chắc chắn muốn nộp bài thi này?';
     if (window.confirm(text)) doSubmit();
+  };
+
+  const toggleFlag = (qId) => {
+    setFlagged((prev) => ({ ...prev, [qId]: !prev[qId] }));
   };
 
   if (error) {
     return (
-      <div className='space-y-3'>
-        <p className='rounded bg-red-50 p-3 text-red-700'>{error}</p>
-        <Link to='/submissions/history' className='text-indigo-600 hover:underline'>
-          Xem lịch sử làm bài
-        </Link>{' '}
-        ·{' '}
-        <Link to='/exams' className='text-indigo-600 hover:underline'>
-          Về danh sách đề
-        </Link>
+      <div className="min-h-screen bg-[#f0f0ef] p-6 flex items-center justify-center">
+        <div className="max-w-md w-full bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-4">
+          <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700">
+            {error}
+          </div>
+          <div className="flex items-center justify-between text-sm font-medium pt-2">
+            <Link to="/submissions/history" className="text-[#951e34] hover:underline">
+              ← Xem lịch sử làm bài
+            </Link>
+            <Link to="/exams" className="!text-gray-600 hover:!text-[#202127] hover:underline">
+              Về danh sách đề
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
 
-  if (!hasSession) return <p>Đang tải đề thi...</p>;
+  if (!hasSession) {
+    return (
+      <div className="min-h-screen bg-[#f0f0ef] flex items-center justify-center">
+        <p className="text-sm font-medium !text-gray-600">Đang chuẩn bị phòng thi...</p>
+      </div>
+    );
+  }
 
   const remaining = endTime ? Math.max(0, endTime - now) : 0;
   const question = questions[currentIndex];
   const answeredCount = Object.values(answers).filter((v) => v !== null).length;
   const lowTime = remaining <= 60 * 1000;
+  const isCurrentFlagged = Boolean(flagged[question?._id]);
 
   return (
-    <div className='space-y-4'>
-      <div className='sticky top-0 z-10 flex items-center justify-between rounded-lg border border-slate-200 bg-white p-3 shadow-sm'>
-        <div>
-          <p className='font-semibold text-slate-900'>
-            Câu {currentIndex + 1}/{questions.length}
-          </p>
-          <p className='text-xs text-slate-500'>
-            Đã trả lời {answeredCount}/{questions.length} · {SAVE_TEXT[saveState]}
-          </p>
-        </div>
-        <div className={`text-2xl font-bold tabular-nums ${lowTime ? 'text-red-600' : 'text-slate-900'}`}>
-          {formatTime(remaining)}
-        </div>
-      </div>
-
-      <div className='grid gap-4 md:grid-cols-[1fr_220px]'>
-        <div className='rounded-lg border border-slate-200 p-4'>
-          <p className='mb-4 text-lg font-medium text-slate-900'>{question.content}</p>
-
-          <div className='space-y-2'>
-            {question.options.map((option, i) => {
-              const selected = answers[question._id] === i;
-              return (
-                <button
-                  key={i}
-                  type='button'
-                  onClick={() => selectAnswer(question._id, i)}
-                  className={`flex w-full items-start gap-3 rounded border p-3 text-left ${
-                    selected
-                      ? 'border-indigo-600 bg-indigo-50 text-slate-900'
-                      : 'border-slate-200 hover:bg-slate-50'
-                  }`}
+    <div className="min-h-screen bg-[#f0f0ef] !text-[#202127] font-sans pb-12">
+      {/* Thanh thông tin phòng thi cố định phía trên */}
+      <header className="sticky top-0 z-20 bg-white border-b border-gray-200 shadow-sm">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="bg-[#951e34] text-white font-bold rounded flex items-center justify-center w-9 h-9 text-sm shrink-0">
+              Đ
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                {examMeta?.subject && (
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-red-50 text-[#951e34]">
+                    {examMeta.subject}
+                  </span>
+                )}
+                <h1 className="font-bold text-base sm:text-lg leading-tight !text-[#202127]">
+                  {examMeta?.title || 'Phòng thi trực tuyến'}
+                </h1>
+              </div>
+              <p className="text-xs !text-gray-500 mt-0.5">
+                Thí sinh: <span className="font-medium !text-[#202127]">{user?.name || 'Học sinh'}</span> ·{' '}
+                <span
+                  className={
+                    saveState === 'error'
+                      ? 'text-red-600 font-medium'
+                      : saveState === 'saving'
+                        ? 'text-amber-600'
+                        : 'text-emerald-700'
+                  }
                 >
-                  <span className='font-semibold'>{LABELS[i]}.</span>
-                  <span>{option}</span>
-                </button>
-              );
-            })}
+                  {SAVE_TEXT[saveState]}
+                </span>
+              </p>
+            </div>
           </div>
 
-          {answers[question._id] !== null && (
-            <button
-              type='button'
-              onClick={() => selectAnswer(question._id, null)}
-              className='mt-3 text-sm text-slate-500 hover:underline'
+          {/* Đồng hồ đếm ngược */}
+          <div className="flex items-center gap-3 bg-[#f8f8f7] border border-gray-200 px-4 py-2 rounded-lg">
+            <span className="text-xs font-medium !text-gray-500 uppercase tracking-wide">Thời gian còn lại</span>
+            <span
+              className={`text-xl sm:text-2xl font-bold tabular-nums ${
+                lowTime ? 'text-[#951e34] animate-pulse' : '!text-[#202127]'
+              }`}
             >
-              Bỏ chọn
-            </button>
-          )}
-
-          <div className='mt-6 flex justify-between'>
-            <button
-              type='button'
-              disabled={currentIndex === 0}
-              onClick={() => goTo(currentIndex - 1)}
-              className='rounded border border-slate-300 px-4 py-2 disabled:opacity-40'
-            >
-              Câu trước
-            </button>
-            <button
-              type='button'
-              disabled={currentIndex === questions.length - 1}
-              onClick={() => goTo(currentIndex + 1)}
-              className='rounded border border-slate-300 px-4 py-2 disabled:opacity-40'
-            >
-              Câu sau
-            </button>
+              {formatTime(remaining)}
+            </span>
           </div>
         </div>
+      </header>
 
-        <aside className='space-y-3'>
-          <div className='grid grid-cols-5 gap-2'>
-            {questions.map((q, i) => {
-              const done = answers[q._id] !== null;
-              const current = i === currentIndex;
-              return (
+      {/* Khu vực làm bài chính */}
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
+        <div className="grid gap-6 lg:grid-cols-[1fr_290px] items-start">
+          {/* Cột trái: Nội dung câu hỏi và 4 phương án */}
+          <section className="bg-white rounded-xl border border-gray-200 p-6 sm:p-8 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-6 border-b border-gray-100">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#951e34]">
+                Câu hỏi {currentIndex + 1} / {questions.length}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => toggleFlag(question._id)}
+                className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 ${
+                  isCurrentFlagged
+                    ? 'bg-amber-50 border-amber-300 text-amber-800'
+                    : 'bg-white border-gray-200 !text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                <span>{isCurrentFlagged ? '★ Đã đánh dấu xem lại' : '☆ Đánh dấu xem lại'}</span>
+              </button>
+            </div>
+
+            {/* Nội dung câu hỏi (hỗ trợ giữ xuống dòng nếu là đoạn code/SQL) */}
+            <div className="mb-6 text-base sm:text-lg font-medium leading-relaxed !text-[#202127] whitespace-pre-line">
+              {question.content}
+            </div>
+
+            {/* 4 lựa chọn A, B, C, D */}
+            <div className="space-y-3">
+              {question.options.map((option, i) => {
+                const selected = answers[question._id] === i;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => selectAnswer(question._id, i)}
+                    className={`group flex w-full items-start gap-3.5 rounded-xl border p-4 text-left transition ${
+                      selected
+                        ? 'border-[#951e34] bg-[#951e34]/5 shadow-sm'
+                        : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'
+                    }`}
+                  >
+                    <span
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 transition ${
+                        selected
+                          ? 'bg-[#951e34] text-white'
+                          : 'bg-gray-100 !text-gray-700 group-hover:bg-gray-200'
+                      }`}
+                    >
+                      {LABELS[i]}
+                    </span>
+                    <span className="text-sm sm:text-base leading-relaxed !text-[#202127] pt-0.5 whitespace-pre-line">
+                      {option}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {answers[question._id] !== null && (
+              <div className="mt-4">
                 <button
-                  key={q._id}
-                  type='button'
-                  onClick={() => goTo(i)}
-                  className={`h-9 rounded text-sm font-medium ${
-                    done ? 'bg-indigo-600 text-white' : 'border border-slate-300 text-slate-700'
-                  } ${current ? 'ring-2 ring-offset-1 ring-indigo-400' : ''}`}
+                  type="button"
+                  onClick={() => selectAnswer(question._id, null)}
+                  className="text-xs font-medium !text-gray-500 hover:text-[#951e34] underline"
                 >
-                  {i + 1}
+                  Bỏ chọn đáp án câu này
                 </button>
-              );
-            })}
-          </div>
+              </div>
+            )}
 
-          {submitError && <p className='rounded bg-red-50 p-2 text-sm text-red-700'>{submitError}</p>}
+            {/* Thanh điều hướng Câu trước / Câu sau */}
+            <div className="mt-8 pt-5 border-t border-gray-100 flex items-center justify-between">
+              <button
+                type="button"
+                disabled={currentIndex === 0}
+                onClick={() => goTo(currentIndex - 1)}
+                className="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium !text-[#202127] hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+              >
+                ← Câu trước
+              </button>
+              <button
+                type="button"
+                disabled={currentIndex === questions.length - 1}
+                onClick={() => goTo(currentIndex + 1)}
+                className="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium !text-[#202127] hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+              >
+                Câu sau →
+              </button>
+            </div>
+          </section>
 
-          <button
-            type='button'
-            disabled={submitting}
-            onClick={handleSubmitClick}
-            className='w-full rounded bg-green-600 px-4 py-2 font-medium text-white hover:bg-green-700 disabled:opacity-50'
-          >
-            {submitting ? 'Đang nộp...' : 'Nộp bài'}
-          </button>
-        </aside>
-      </div>
+          {/* Cột phải: Phiếu trả lời & Nút nộp bài */}
+          <aside className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm space-y-5 lg:sticky lg:top-24">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <h2 className="font-bold text-sm !text-[#202127]">Phiếu trả lời</h2>
+              <span className="text-xs font-semibold px-2.5 py-1 rounded bg-gray-100 !text-[#202127]">
+                {answeredCount}/{questions.length} câu
+              </span>
+            </div>
+
+            {/* Lưới các ô số câu hỏi */}
+            <div className="grid grid-cols-5 gap-2">
+              {questions.map((q, i) => {
+                const done = answers[q._id] !== null;
+                const current = i === currentIndex;
+                const isFlag = Boolean(flagged[q._id]);
+
+                return (
+                  <button
+                    key={q._id}
+                    type="button"
+                    onClick={() => goTo(i)}
+                    className={`relative h-9 rounded-lg text-xs font-bold transition ${
+                      done
+                        ? 'bg-[#951e34] text-white'
+                        : 'border border-gray-200 bg-white !text-gray-700 hover:bg-gray-50'
+                    } ${current ? 'ring-2 ring-offset-1 ring-[#202127]' : ''}`}
+                  >
+                    {i + 1}
+                    {isFlag && (
+                      <span
+                        title="Đã đánh dấu xem lại"
+                        className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border border-white"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Chú thích trạng thái ô */}
+            <div className="grid grid-cols-2 gap-2 text-[11px] !text-gray-500 pt-2 border-t border-gray-100">
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded bg-[#951e34] inline-block"></span>
+                <span>Đã làm</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded border border-gray-300 bg-white inline-block"></span>
+                <span>Chưa làm</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>
+                <span>Xem lại</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded border border-gray-400 ring-1 ring-[#202127] inline-block"></span>
+                <span>Đang xem</span>
+              </div>
+            </div>
+
+            {submitError && (
+              <p className="rounded-lg bg-red-50 border border-red-200 p-2.5 text-xs text-red-700">
+                {submitError}
+              </p>
+            )}
+
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleSubmitClick}
+              className="w-full rounded-xl bg-[#951e34] px-4 py-3 text-sm font-bold text-white hover:bg-[#7a182a] disabled:opacity-50 shadow-sm transition"
+            >
+              {submitting ? 'Đang nộp bài...' : 'Nộp bài thi'}
+            </button>
+          </aside>
+        </div>
+      </main>
     </div>
   );
 }

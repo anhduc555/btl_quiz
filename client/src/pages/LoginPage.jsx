@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import PageContainer from '../components/ui/PageContainer';
+import PageHeader from '../components/ui/PageHeader';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -11,7 +15,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (event) => {
-    setForm({ ...form, [event.target.name]: event.target.value });
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   };
 
   const handleSubmit = async (event) => {
@@ -22,49 +26,64 @@ export default function LoginPage() {
     try {
       const { data } = await api.post('/auth/login', form);
       login(data);
-      navigate(data.user.role === 'teacher' ? '/teacher/questions' : '/exams');
+      navigate(data.user.role === 'teacher' ? '/teacher/questions' : '/exams', {
+        replace: true,
+      });
     } catch (err) {
-      setError(err.response?.data?.message || 'Không kết nối được máy chủ');
+      setError(err.response?.data?.message || 'Không thể kết nối đến máy chủ. Vui lòng thử lại.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className='mx-auto mt-16 max-w-sm space-y-4 p-4'
-    >
-      <h1 className='text-2xl font-bold'>Đăng nhập</h1>
+    <PageContainer maxWidth='4xl' className='py-10 sm:py-16'>
+      <section className='mx-auto max-w-md rounded-lg border border-line-soft bg-surface p-5 shadow-card sm:p-8'>
+        <PageHeader
+          eyebrow='Quiz Portal'
+          title='Đăng nhập'
+          description='Đăng nhập để tiếp tục vào hệ thống thi trực tuyến.'
+          className='mb-6'
+        />
 
-      {error && <p className='text-red-600'>{error}</p>}
+        <form onSubmit={handleSubmit} className='grid gap-5'>
+          {error && (
+            <p className='rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-ui-caption text-danger' role='alert'>
+              {error}
+            </p>
+          )}
 
-      <input
-        name='email'
-        type='email'
-        value={form.email}
-        onChange={handleChange}
-        placeholder='Email'
-        className='w-full rounded border p-2'
-        required
-      />
+          <Input
+            label='Email'
+            name='email'
+            type='email'
+            autoComplete='email'
+            value={form.email}
+            onChange={handleChange}
+            required
+          />
+          <Input
+            label='Mật khẩu'
+            name='password'
+            type='password'
+            autoComplete='current-password'
+            value={form.password}
+            onChange={handleChange}
+            required
+          />
 
-      <input
-        name='password'
-        type='password'
-        value={form.password}
-        onChange={handleChange}
-        placeholder='Mật khẩu'
-        className='w-full rounded border p-2'
-        required
-      />
+          <Button type='submit' size='lg' loading={loading} loadingText='Đang đăng nhập...'>
+            Đăng nhập
+          </Button>
+        </form>
 
-      <button
-        disabled={loading}
-        className='w-full rounded bg-blue-600 p-2 text-white'
-      >
-        {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
-      </button>
-    </form>
+        <p className='mt-5 text-ui-body text-ink-muted'>
+          Chưa có tài khoản?{' '}
+          <Link className='font-semibold text-brand underline underline-offset-2 hover:text-brand-hover' to='/register'>
+            Đăng ký
+          </Link>
+        </p>
+      </section>
+    </PageContainer>
   );
 }
