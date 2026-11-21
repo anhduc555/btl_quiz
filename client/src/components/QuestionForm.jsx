@@ -14,17 +14,40 @@ const createInitialForm = (question) => ({
   difficulty: question?.difficulty || 'medium',
 });
 
-export default function QuestionForm({ question, loading, saving, error, onSubmit, onCancel }) {
+export default function QuestionForm({
+  question,
+  loading,
+  saving,
+  error,
+  onSubmit,
+  onCancel,
+}) {
   const [form, setForm] = useState(() => createInitialForm(question));
   const [validationError, setValidationError] = useState('');
 
   const handleSubmit = (event) => {
     event.preventDefault();
     setValidationError('');
-    if (!form.content.trim()) return setValidationError('Nội dung câu hỏi không được để trống.');
-    if (form.options.some((option) => !option.trim())) return setValidationError('Vui lòng nhập đủ 4 đáp án.');
-    if (!form.subject.trim()) return setValidationError('Môn học không được để trống.');
-    if (form.correctIndex === '') return setValidationError('Vui lòng chọn đáp án đúng.');
+
+    if (!form.content.trim()) {
+      setValidationError('Nội dung câu hỏi không được để trống.');
+      return;
+    }
+
+    if (form.options.some((option) => !option.trim())) {
+      setValidationError('Vui lòng nhập đủ 4 đáp án.');
+      return;
+    }
+
+    if (!form.subject.trim()) {
+      setValidationError('Môn học không được để trống.');
+      return;
+    }
+
+    if (form.correctIndex === '') {
+      setValidationError('Vui lòng chọn đáp án đúng.');
+      return;
+    }
 
     onSubmit({
       content: form.content.trim(),
@@ -38,8 +61,13 @@ export default function QuestionForm({ question, loading, saving, error, onSubmi
   if (loading) return <LoadingState label='Đang tải câu hỏi…' />;
 
   return (
-    <form className='space-y-6 rounded-md border border-line-soft bg-surface p-4 shadow-card sm:p-6' onSubmit={handleSubmit}>
-      {(validationError || error) && <ErrorState layout='inline' message={validationError || error} />}
+    <form
+      className='space-y-6 rounded-md border border-line-soft bg-surface p-4 shadow-card sm:p-6'
+      onSubmit={handleSubmit}
+    >
+      {(validationError || error) && (
+        <ErrorState layout='inline' title={null} message={validationError || error} />
+      )}
 
       <Textarea
         label='Nội dung câu hỏi'
@@ -50,7 +78,9 @@ export default function QuestionForm({ question, loading, saving, error, onSubmi
       />
 
       <fieldset className='space-y-3'>
-        <legend className='mb-2 text-ui-caption font-semibold text-ink'>Các đáp án — chọn đáp án đúng</legend>
+        <legend className='mb-2 text-ui-caption font-semibold text-ink'>
+          Các đáp án — chọn nút radio ở đáp án đúng
+        </legend>
         {form.options.map((option, index) => (
           <div className='flex items-end gap-3' key={index}>
             <input
@@ -59,7 +89,9 @@ export default function QuestionForm({ question, loading, saving, error, onSubmi
               name='correctIndex'
               value={index}
               checked={form.correctIndex === String(index)}
-              onChange={(event) => setForm({ ...form, correctIndex: event.target.value })}
+              onChange={(event) =>
+                setForm({ ...form, correctIndex: event.target.value })
+              }
               aria-label={`Chọn đáp án ${index + 1} là đáp án đúng`}
             />
             <div className='min-w-0 flex-1'>
@@ -105,7 +137,9 @@ export default function QuestionForm({ question, loading, saving, error, onSubmi
       </div>
 
       <div className='flex flex-col-reverse gap-3 border-t border-line-soft pt-4 sm:flex-row sm:justify-end'>
-        <Button variant='secondary' type='button' onClick={onCancel} disabled={saving}>Hủy</Button>
+        <Button variant='secondary' type='button' onClick={onCancel} disabled={saving}>
+          Hủy
+        </Button>
         <Button type='submit' loading={saving} loadingText='Đang lưu…'>
           {question ? 'Lưu thay đổi' : 'Tạo câu hỏi'}
         </Button>

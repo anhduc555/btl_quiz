@@ -3,11 +3,27 @@ const Submission = require('../models/Submission');
 const Question = require('../models/Question');
 const Exam = require('../models/exam');
 
-// isValidObjectId của Mongoose chấp nhận cả chuỗi 12 ký tự bất kỳ; dùng hex 24 ký tự để ID sai luôn ra 400
+// Dung sai cho độ trễ mạng và lệch đồng hồ: lưu/nộp muộn hơn hạn chót quá mức này thì bị coi là quá hạn
+const GRACE_MS = 15 * 1000;
+
 const isId = (v) => typeof v === 'string' && mongoose.isObjectIdOrHexString(v);
 const sameId = (a, b) => String(a) === String(b);
 
-// Chuẩn hoá submission trả về client. Tuyệt đối không có correctIndex hay đáp án đúng.
+// ---------- Hạn chót ----------
+
+// Hạn chót (ms). Bài cũ chưa có expiresAt thì tính từ duration hiện tại của đề; không tìm được đề thì không giới hạn.
+async function getDeadline(sub) {
+  if (sub.expiresAt) return new Date(sub.expiresAt).getTime();
+  const exam = await Exam.findById(sub.exam).select('duration').lean();
+  if (!exam || !exam.duration) return null;
+  return new Date(sub.startedAt).getTime() + exam.duration * 60 * 1000;
+}
+
+const isExpired = (deadline, now = Date.now()) => deadline !== null && now > deadline + GRACE_MS;
+
+// ---------- Chuẩn hoá dữ liệu trả về ----------
+
+// Tuyệt đối không có correctIndex hay đáp án đúng.
 function toPublic(s, { withAnswers = true } = {}) {
   const exam =
     s.exam && s.exam._id
@@ -23,15 +39,18 @@ function toPublic(s, { withAnswers = true } = {}) {
     correctCount: s.correctCount,
     total: s.total,
     startedAt: s.startedAt,
+    expiresAt: s.expiresAt,
     submittedAt: s.submittedAt,
   };
-  if (withAnswers) {
-    out.answers = s.answers.map((a) => ({ question: a.question, selectedIndex: a.selectedIndex }));
-  }
+  if (withAnswers) out.answers = plainAnswers(s.answers);
   return out;
 }
 
-// Kiểm tra mảng answers từ client. Trả { error } hoặc { map: Map<questionId, selectedIndex> }.
+const plainAnswers = (answers) => answers.map((a) => ({ question: a.question, selectedIndex: a.selectedIndex }));
+
+// ---------- Kiểm tra answers từ client ----------
+
+// Trả { error } hoặc { map: Map<questionId, selectedIndex> }.
 function parseAnswers(raw, allowedIds) {
   if (!Array.isArray(raw)) return { error: 'answers phải là một mảng' };
 
@@ -59,6 +78,43 @@ function mergeAnswers(submission, map) {
   });
 }
 
+// ---------- Chấm điểm và chốt bài ----------
+
+async function gradeAnswers(answers, total) {
+  const questions = await Question.find({ _id: { $in: answers.map((a) => a.question) } })
+    .select('correctIndex')
+    .lean();
+  const correctById = new Map(questions.map((q) => [String(q._id), q.correctIndex]));
+
+  // Câu bỏ trống (null) hoặc câu không còn trong ngân hàng đều tính sai
+  const correctCount = answers.filter(
+    (a) => a.selectedIndex !== null && correctById.get(String(a.question)) === a.selectedIndex
+  ).length;
+
+  return { correctCount, score: Math.round((correctCount / total) * 10 * 10) / 10 };
+}
+
+// Chốt bài nguyên tử: chỉ ghi nếu bài vẫn in_progress (chặn nộp hai lần và chặn lưu nháp chen vào).
+async function finalize(submissionId, answers, total, submittedAt) {
+  const { correctCount, score } = await gradeAnswers(answers, total);
+  return Submission.findOneAndUpdate(
+    { _id: submissionId, status: 'in_progress' },
+    { $set: { answers, correctCount, score, status: 'submitted', submittedAt } },
+    { new: true }
+  );
+}
+
+// Bài in_progress đã quá hạn thì tự nộp bằng các đáp án đã lưu trên server (không nhận thêm gì từ client).
+async function autoFinalizeIfExpired(sub) {
+  if (sub.status !== 'in_progress') return sub;
+
+  const deadline = await getDeadline(sub);
+  if (!isExpired(deadline)) return sub;
+
+  const done = await finalize(sub._id, plainAnswers(sub.answers), sub.total, new Date(deadline));
+  return done || (await Submission.findById(sub._id)); // nơi khác đã chốt trước
+}
+
 // Tải bài + kiểm tra tồn tại/chủ bài/chưa nộp. Trả { submission } hoặc { status, message }.
 async function loadOwnInProgress(req) {
   if (!isId(req.params.id)) return { status: 400, message: 'ID bài làm không hợp lệ' };
@@ -74,6 +130,8 @@ async function loadOwnInProgress(req) {
   return { submission };
 }
 
+// ---------- Handlers ----------
+
 // POST /api/submissions/start
 exports.startSubmission = async (req, res) => {
   try {
@@ -85,6 +143,7 @@ exports.startSubmission = async (req, res) => {
       return res.status(404).json({ message: 'Không tìm thấy đề thi' });
     }
 
+    // Tính cả bài đã "xóa" (xóa mềm): xóa khỏi lịch sử không mở ra lượt làm mới
     if (await Submission.exists({ user: req.user._id, exam: exam._id })) {
       return res.status(400).json({ message: 'Bạn đã làm đề thi này rồi' });
     }
@@ -98,6 +157,9 @@ exports.startSubmission = async (req, res) => {
       return res.status(400).json({ message: 'Đề thi không có câu hỏi hợp lệ' });
     }
 
+    const startedAt = new Date();
+    const expiresAt = new Date(startedAt.getTime() + exam.duration * 60 * 1000);
+
     let submission;
     try {
       submission = await Submission.create({
@@ -106,7 +168,8 @@ exports.startSubmission = async (req, res) => {
         answers: questions.map((q) => ({ question: q._id, selectedIndex: null })),
         total: questions.length,
         status: 'in_progress',
-        startedAt: new Date(),
+        startedAt,
+        expiresAt,
       });
     } catch (err) {
       if (err.code === 11000) {
@@ -120,11 +183,69 @@ exports.startSubmission = async (req, res) => {
       examId: exam._id,
       duration: exam.duration,
       startedAt: submission.startedAt,
+      expiresAt: submission.expiresAt,
+      serverTime: new Date(),
       questions: questions.map((q) => ({ _id: q._id, content: q.content, options: q.options })),
     });
   } catch (err) {
     console.error('startSubmission:', err.message);
     return res.status(500).json({ message: 'Lỗi server khi bắt đầu bài thi' });
+  }
+};
+
+// GET /api/submissions/active?examId=...
+// Cho biết học sinh đang ở đâu với đề này, để client biết nên làm tiếp, xem kết quả hay bắt đầu mới:
+//  - 200 status 'in_progress': bài đang làm dở, kèm câu hỏi và đáp án đã lưu (khôi phục sau reload/đổi thiết bị)
+//  - 200 status 'submitted': bài đã nộp (kể cả vừa bị tự nộp do hết giờ), chỉ trả nhận diện để client chuyển sang trang kết quả
+//  - 409: bài đã bị xóa khỏi lịch sử nhưng vẫn tính là đã làm, không làm lại được
+//  - 404: chưa từng có bài nào, client mới được gọi POST /start
+exports.getActiveSubmission = async (req, res) => {
+  try {
+    const { examId } = req.query;
+    if (!isId(examId)) return res.status(400).json({ message: 'examId thiếu hoặc không hợp lệ' });
+
+    let sub = await Submission.findOne({ user: req.user._id, exam: examId });
+    if (!sub) return res.status(404).json({ message: 'Chưa có bài làm nào cho đề này' });
+    if (sub.deletedAt) return res.status(409).json({ message: 'Bạn đã làm đề thi này rồi' });
+
+    sub = await autoFinalizeIfExpired(sub);
+
+    if (sub.status === 'submitted') {
+      return res.status(200).json({
+        submissionId: sub._id,
+        examId: sub.exam,
+        status: 'submitted',
+        submittedAt: sub.submittedAt,
+        serverTime: new Date(),
+      });
+    }
+
+    const exam = await Exam.findById(sub.exam).select('duration').lean();
+    const slotIds = sub.answers.map((a) => a.question);
+    const found = await Question.find({ _id: { $in: slotIds } }).select('content options').lean();
+    const byId = new Map(found.map((q) => [String(q._id), q]));
+    const questions = slotIds
+      .map((id) => byId.get(String(id)))
+      .filter(Boolean)
+      .map((q) => ({ _id: q._id, content: q.content, options: q.options })); // không có correctIndex
+
+    const startedAt = new Date(sub.startedAt);
+    const expiresAt = sub.expiresAt || (exam ? new Date(startedAt.getTime() + exam.duration * 60 * 1000) : null);
+
+    return res.status(200).json({
+      submissionId: sub._id,
+      examId: sub.exam,
+      status: 'in_progress',
+      duration: exam ? exam.duration : null,
+      startedAt,
+      expiresAt,
+      serverTime: new Date(),
+      questions,
+      answers: plainAnswers(sub.answers),
+    });
+  } catch (err) {
+    console.error('getActiveSubmission:', err.message);
+    return res.status(500).json({ message: 'Lỗi server khi khôi phục bài làm' });
   }
 };
 
@@ -134,6 +255,12 @@ exports.saveDraft = async (req, res) => {
     const loaded = await loadOwnInProgress(req);
     if (!loaded.submission) return res.status(loaded.status).json({ message: loaded.message });
     const { submission } = loaded;
+
+    // Quá hạn: không nhận thêm đáp án, tự nộp bằng những gì đã lưu
+    if (isExpired(await getDeadline(submission))) {
+      await autoFinalizeIfExpired(submission);
+      return res.status(400).json({ message: 'Đã hết thời gian làm bài, bài làm đã được nộp tự động' });
+    }
 
     const allowed = new Set(submission.answers.map((a) => String(a.question)));
     const parsed = parseAnswers((req.body || {}).answers, allowed);
@@ -162,35 +289,22 @@ exports.submitSubmission = async (req, res) => {
     if (!loaded.submission) return res.status(loaded.status).json({ message: loaded.message });
     const { submission } = loaded;
 
-    let answers = submission.answers.map((a) => ({ question: a.question, selectedIndex: a.selectedIndex }));
+    const deadline = await getDeadline(submission);
+    const late = isExpired(deadline);
 
-    // answers là tuỳ chọn: nếu có thì lưu lựa chọn cuối cùng. Mọi trường khác (score, isCorrect...) bị bỏ qua.
-    if (req.body && req.body.answers !== undefined) {
+    let answers = plainAnswers(submission.answers);
+
+    // Nộp muộn quá dung sai: bỏ qua answers trong body, chỉ chấm các đáp án đã lưu trước hạn.
+    // Nộp đúng hạn: answers là tuỳ chọn, nếu có thì lưu lựa chọn cuối cùng (mọi trường khác như score, isCorrect đều bị bỏ qua).
+    if (!late && req.body && req.body.answers !== undefined) {
       const allowed = new Set(answers.map((a) => String(a.question)));
       const parsed = parseAnswers(req.body.answers, allowed);
       if (parsed.error) return res.status(400).json({ message: parsed.error });
       answers = mergeAnswers(submission, parsed.map);
     }
 
-    const questions = await Question.find({ _id: { $in: answers.map((a) => a.question) } })
-      .select('correctIndex')
-      .lean();
-    const correctById = new Map(questions.map((q) => [String(q._id), q.correctIndex]));
-
-    // Câu bỏ trống (null) hoặc câu không còn trong ngân hàng đều tính sai
-    const correctCount = answers.filter(
-      (a) => a.selectedIndex !== null && correctById.get(String(a.question)) === a.selectedIndex
-    ).length;
-
-    const total = submission.total;
-    const score = Math.round((correctCount / total) * 10 * 10) / 10;
-
-    // Điều kiện status: 'in_progress' làm thao tác nguyên tử — chặn nộp hai lần đồng thời
-    const updated = await Submission.findOneAndUpdate(
-      { _id: submission._id, user: req.user._id, status: 'in_progress' },
-      { $set: { answers, correctCount, score, status: 'submitted', submittedAt: new Date() } },
-      { new: true }
-    );
+    const submittedAt = late ? new Date(deadline) : new Date();
+    const updated = await finalize(submission._id, answers, submission.total, submittedAt);
     if (!updated) return res.status(400).json({ message: 'Bài làm đã được nộp' });
 
     return res.status(200).json(toPublic(updated));
@@ -203,9 +317,17 @@ exports.submitSubmission = async (req, res) => {
 // GET /api/submissions/my
 exports.getMySubmissions = async (req, res) => {
   try {
-    const list = await Submission.find({ user: req.user._id })
-      .populate('exam', 'title subject duration')
-      .sort({ startedAt: -1 });
+    const query = () => Submission.find({ user: req.user._id, deletedAt: null }).sort({ startedAt: -1 });
+
+    let list = await query();
+
+    // Bài đã quá hạn thì tự nộp trước khi trả về
+    const results = await Promise.all(
+      list.map(async (s) => (s.status === 'in_progress' ? (await autoFinalizeIfExpired(s)).status : s.status))
+    );
+    if (results.some((status, i) => status !== list[i].status)) list = await query();
+
+    await Submission.populate(list, { path: 'exam', select: 'title subject duration' });
     const items = list.map((s) => toPublic(s, { withAnswers: false }));
     return res.status(200).json({ items, total: items.length });
   } catch (err) {
@@ -219,16 +341,21 @@ exports.getSubmissionById = async (req, res) => {
   try {
     if (!isId(req.params.id)) return res.status(400).json({ message: 'ID bài làm không hợp lệ' });
 
-    const s = await Submission.findById(req.params.id)
-      .populate('exam', 'title subject duration')
-      .populate('user', 'name email');
+    let s = await Submission.findById(req.params.id);
     if (!s) return res.status(404).json({ message: 'Không tìm thấy bài làm' });
 
-    const ownerId = s.user && s.user._id ? s.user._id : s.user;
-    const isOwner = sameId(ownerId, req.user._id);
+    const isOwner = sameId(s.user, req.user._id);
     if (!isOwner && req.user.role !== 'teacher') {
       return res.status(403).json({ message: 'Bạn không có quyền xem bài làm này' });
     }
+    // Bài đã xóa khỏi lịch sử: chủ bài coi như không còn, teacher vẫn xem được
+    if (isOwner && s.deletedAt) return res.status(404).json({ message: 'Không tìm thấy bài làm' });
+
+    s = await autoFinalizeIfExpired(s);
+    await s.populate([
+      { path: 'exam', select: 'title subject duration' },
+      { path: 'user', select: 'name email' },
+    ]);
     return res.status(200).json(toPublic(s));
   } catch (err) {
     console.error('getSubmissionById:', err.message);
@@ -236,7 +363,9 @@ exports.getSubmissionById = async (req, res) => {
   }
 };
 
-// DELETE /api/submissions/:id — chỉ chủ bài
+// DELETE /api/submissions/:id — chỉ chủ bài, chỉ bài đã nộp
+// Chính sách: xóa mềm. Bài biến mất khỏi lịch sử của học sinh nhưng vẫn giữ trong database
+// và vẫn tính là đã làm đề đó, nên xóa không mở ra lượt làm lại và không làm đứt lịch sử của đề.
 exports.deleteSubmission = async (req, res) => {
   try {
     if (!isId(req.params.id)) return res.status(400).json({ message: 'ID bài làm không hợp lệ' });
@@ -246,8 +375,12 @@ exports.deleteSubmission = async (req, res) => {
     if (!sameId(s.user, req.user._id)) {
       return res.status(403).json({ message: 'Bạn không có quyền xóa bài làm này' });
     }
+    if (s.deletedAt) return res.status(404).json({ message: 'Không tìm thấy bài làm' });
+    if (s.status === 'in_progress') {
+      return res.status(400).json({ message: 'Không thể xóa bài đang làm dở. Hãy nộp bài trước.' });
+    }
 
-    await s.deleteOne();
+    await Submission.updateOne({ _id: s._id }, { $set: { deletedAt: new Date() } });
     return res.status(204).send();
   } catch (err) {
     console.error('deleteSubmission:', err.message);

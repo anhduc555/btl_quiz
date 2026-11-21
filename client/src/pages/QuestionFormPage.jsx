@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import QuestionForm from '../components/QuestionForm';
+import ErrorState from '../components/ui/ErrorState';
+import PageHeader from '../components/ui/PageHeader';
 import {
   createQuestion,
   getQuestion,
   updateQuestion,
 } from '../services/questionService';
+
+const outlineLinkClass =
+  'inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-surface px-4 py-2.5 font-semibold text-ink no-underline hover:bg-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 export default function QuestionFormPage() {
   const { id } = useParams();
@@ -69,34 +74,22 @@ export default function QuestionFormPage() {
   const error = loading ? '' : loadError;
 
   return (
-    <section
-      className='mx-auto my-6 w-full max-w-3xl space-y-5 text-left sm:my-10'
-      style={{ textAlign: 'left' }}
-    >
-      <header>
-        <Link
-          className='text-sm font-semibold text-blue-700 no-underline hover:underline'
-          to='/teacher/questions'
-        >
-          ← Quay lại danh sách
-        </Link>
-        <h1
-          className='mt-4 text-3xl font-bold tracking-tight text-slate-900'
-          style={{
-            margin: '1rem 0 1.25rem',
-            fontSize: 'clamp(1.875rem, 4vw, 2.25rem)',
-            fontWeight: 700,
-            letterSpacing: '-0.025em',
-          }}
-        >
-          {id ? 'Sửa câu hỏi' : 'Thêm câu hỏi'}
-        </h1>
-      </header>
+    <section className='mx-auto w-full max-w-3xl space-y-5'>
+      <PageHeader
+        eyebrow='Khu vực giảng viên'
+        title={id ? 'Sửa câu hỏi' : 'Thêm câu hỏi'}
+        description='Nhập nội dung, bốn đáp án và chọn đáp án đúng.'
+        actions={(
+          <Link className={outlineLinkClass} to='/teacher/questions'>
+            Quay lại danh sách
+          </Link>
+        )}
+      />
 
       {error ? (
-        <div className='space-y-3 rounded-xl border border-red-200 bg-red-50 p-5 text-red-800' role='alert'>
-          <p>{error}</p>
-          <Link className='font-semibold underline' to='/teacher/questions'>
+        <div className='space-y-3'>
+          <ErrorState message={error} />
+          <Link className='font-semibold text-brand underline' to='/teacher/questions'>
             Về danh sách câu hỏi
           </Link>
         </div>
