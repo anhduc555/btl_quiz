@@ -1,5 +1,31 @@
 # Web thi trắc nghiệm trực tuyến
 
+## Báo cáo tiến trình ngày 23/11/2026
+
+### Lê Anh Đức
+
+#### Công việc đã hoàn thành theo ngày
+
+- **23/11:** Tạo trang mở đầu và route `/`; PR #24, commit `f8ef87d`.
+- **22/11:** Cấu hình Vercel cho các route SPA; PR #23, commit `f045009`.
+- **20/11:** Đồng bộ Login, Register và Profile với UI chung; commit `6e698f1`.
+- **12/11:** Cố định cổng Vite; commit `e8da42e`.
+- **11/11:** Sửa lỗi lint frontend; commit `a6755f3`. Cập nhật README cũ ở nhánh riêng; commit `57b942a` (nội dung được thay bằng báo cáo này).
+- **08/11:** Hoàn thiện quản lý người dùng và chẩn đoán MongoDB; commits `348dd2f`, `8d9e506`.
+- **07/11:** Hoàn thiện xác thực, hồ sơ, JWT; cập nhật README và hướng dẫn clone; commits `cc1d042`, `5d1d75c`, `782b2b2`.
+- **06/11:** Tạo README, `.gitignore`, dựng khung client/server và dọn file; commits `a35ecac`, `c6b5b7b`, `3e2c708`.
+
+#### Kết quả
+
+- Frontend và backend đã deploy lên Vercel; đã kiểm tra các luồng teacher và student.
+- Đã nạp 180 câu hỏi mẫu vào database demo `quiz_deploy`.
+- `npm run lint` và `npm run build` của client đều đạt.
+- PR #23 và #24 đã merge vào `main` (commit của `main` tại thời điểm báo cáo: `4a6a3ab`).
+
+## Các cập nhật trước đây
+
+> Các ghi chú bên dưới được giữ lại từ những lần báo cáo trước và phản ánh trạng thái tại ngày ghi trên từng mục; chúng không mô tả trạng thái hiện tại của dự án.
+
 ## Cập nhật tiến trình 11/11/2026
 
 ## Phần việc Đặng Minh Quang:
