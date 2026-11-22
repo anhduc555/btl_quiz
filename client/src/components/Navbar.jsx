@@ -10,12 +10,6 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuToggleRef = useRef(null);
 
-  const homePath = user
-    ? user.role === 'teacher'
-      ? '/teacher/questions'
-      : '/exams'
-    : '/login';
-
   const links = !user
     ? [
         { to: '/login', label: 'Đăng nhập' },
@@ -50,11 +44,11 @@ export default function Navbar() {
   return (
     <nav className='navbar' aria-label='Điều hướng chính' onKeyDown={handleMenuKeyDown}>
       <PageContainer as='div' maxWidth='6xl' className='navbar-inner'>
-        <Link className='navbar-brand' to={homePath} onClick={() => setMenuOpen(false)}>
+        <Link className='navbar-brand' to='/' onClick={() => setMenuOpen(false)}>
           <span className='navbar-logo' aria-hidden='true'>Đ</span>
           <span className='navbar-brand-copy'>
             <strong>Hệ thống thi trực tuyến</strong>
-            <span>Khoa Công nghệ thông tin</span>
+            <span>Viện Khoa học Kỹ Thuật Bưu Điện</span>
           </span>
         </Link>
 
