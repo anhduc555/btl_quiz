@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import HomePage from './pages/HomePage';
 import ProfilePage from './pages/ProfilePage';
 import UserManagePage from './pages/UserManagePage';
 import StudentExamListPage from './pages/StudentExamListPage';
@@ -28,6 +29,7 @@ export default function App() {
           <Route path='/register' element={<RegisterPage />} />
 
           <Route element={<Layout />}>
+            <Route index element={<HomePage />} />
             {/* --- PHẦN CỦA HỌC SINH --- */}
             <Route
               path='/exams'
