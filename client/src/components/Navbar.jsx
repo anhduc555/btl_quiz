@@ -45,7 +45,7 @@ export default function Navbar() {
     <nav className='navbar' aria-label='Điều hướng chính' onKeyDown={handleMenuKeyDown}>
       <PageContainer as='div' maxWidth='6xl' className='navbar-inner'>
         <Link className='navbar-brand' to='/' onClick={() => setMenuOpen(false)}>
-          <span className='navbar-logo' aria-hidden='true'>Đ</span>
+          <span className='navbar-logo' aria-hidden='true'>PTIT</span>
           <span className='navbar-brand-copy'>
             <strong>Hệ thống thi trực tuyến</strong>
             <span>Viện Khoa học Kỹ Thuật Bưu Điện</span>
