@@ -1,3 +1,4 @@
+import PasswordInput from '../components/PasswordInput'
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
@@ -79,10 +80,9 @@ export default function RegisterPage() {
             onChange={handleChange}
             required
           />
-          <Input
+          <PasswordInput
             label='Mật khẩu'
             name='password'
-            type='password'
             autoComplete='new-password'
             hint='Mật khẩu cần có ít nhất 6 ký tự.'
             minLength={6}
@@ -90,10 +90,9 @@ export default function RegisterPage() {
             onChange={handleChange}
             required
           />
-          <Input
+          <PasswordInput
             label='Nhập lại mật khẩu'
             name='confirmPassword'
-            type='password'
             autoComplete='new-password'
             value={form.confirmPassword}
             onChange={handleChange}
