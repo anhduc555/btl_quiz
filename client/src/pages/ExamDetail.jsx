@@ -1,3 +1,4 @@
+import ExamStats from '../components/ExamStats';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../services/api';
@@ -95,6 +96,7 @@ const ExamDetail = () => {
           </div>
         )}
       />
+      {exam.status === 'published' && <ExamStats examId={exam._id} />}
 
       {questions.length === 0 ? (
         <EmptyState title='Đề thi chưa có câu hỏi' message='Thêm câu hỏi để hoàn thiện đề thi.' />
