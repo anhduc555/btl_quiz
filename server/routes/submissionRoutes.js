@@ -1,15 +1,17 @@
 const express = require('express');
 const { protect, authorize } = require('../middleware/auth');
 const ctrl = require('../controllers/submissionController');
+const { getExamStats } = require('../controllers/examStatsController');
 
 const router = express.Router();
 
 router.use(protect);
 
 router.post('/start', authorize('student'), ctrl.startSubmission);
-// /my và /active phải khai báo trước /:id để Express không hiểu chúng là ID
+// /my, /active và /exam/:examId/stats phải khai báo trước /:id để Express không hiểu chúng là ID
 router.get('/my', authorize('student'), ctrl.getMySubmissions);
 router.get('/active', authorize('student'), ctrl.getActiveSubmission);
+router.get('/exam/:examId/stats', authorize('teacher'), getExamStats);
 router.get('/:id', ctrl.getSubmissionById);
 router.put('/:id', authorize('student'), ctrl.saveDraft);
 router.post('/:id/submit', authorize('student'), ctrl.submitSubmission);
