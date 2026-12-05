@@ -11,6 +11,8 @@ node_modules/
 # Build
 dist/
 build/
+/output/
+/tmp/
 
 # Logs
 *.log

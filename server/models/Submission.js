@@ -3,7 +3,11 @@ const mongoose = require('mongoose');
 const answerSchema = new mongoose.Schema(
   {
     question: { type: mongoose.Schema.Types.ObjectId, ref: 'Question', required: true },
-    // null = chưa trả lời; 0-3 = chỉ số đáp án, khớp Question.correctIndex
+    // Snapshot nội dung/đáp án lúc bắt đầu để kết quả lịch sử không đổi nếu ngân hàng câu hỏi thay đổi.
+    questionContent: { type: String, default: null },
+    questionOptions: { type: [String], default: undefined },
+    correctIndex: { type: Number, min: 0, max: 3, default: null },
+    // null = chưa trả lời; 0-3 = chỉ số đáp án
     selectedIndex: {
       type: Number,
       default: null,

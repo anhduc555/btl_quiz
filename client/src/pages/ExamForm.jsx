@@ -20,6 +20,10 @@ const ExamForm = () => {
   const isEditMode = Boolean(id);
   const [formData, setFormData] = useState({ title: '', subject: '', duration: 60, questions: [], status: 'draft' });
   const [availableQuestions, setAvailableQuestions] = useState([]);
+  const [questionTotal, setQuestionTotal] = useState(0);
+  const [questionPage, setQuestionPage] = useState(1);
+  const [questionLoading, setQuestionLoading] = useState(true);
+  const [questionError, setQuestionError] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -32,10 +36,6 @@ const ExamForm = () => {
 
     const fetchData = async () => {
       try {
-        const qRes = await api.get(`/questions?limit=${QUESTION_LIMIT}`);
-        if (!active) return;
-        setAvailableQuestions(qRes.data.items || qRes.data || []);
-
         if (isEditMode) {
           const examRes = await api.get(`/exams/${id}`);
           if (!active) return;
@@ -62,6 +62,29 @@ const ExamForm = () => {
       active = false;
     };
   }, [id, isEditMode, reloadKey]);
+
+  useEffect(() => {
+    let active = true;
+    const fetchQuestions = async () => {
+      setQuestionLoading(true);
+      try {
+        const params = new URLSearchParams({ page: String(questionPage), limit: String(QUESTION_LIMIT) });
+        if (keyword.trim()) params.set('q', keyword.trim());
+        const response = await api.get(`/questions?${params.toString()}`);
+        if (!active) return;
+        setAvailableQuestions(response.data.items || []);
+        setQuestionTotal(response.data.total || 0);
+        setQuestionError('');
+      } catch (error) {
+        if (active) setQuestionError(error.response?.data?.message || 'Không thể tải ngân hàng câu hỏi. Vui lòng thử lại.');
+      } finally {
+        if (active) setQuestionLoading(false);
+      }
+    };
+
+    fetchQuestions();
+    return () => { active = false; };
+  }, [keyword, questionPage, reloadKey]);
 
   const handleRetry = () => {
     setLoading(true);
@@ -97,16 +120,11 @@ const ExamForm = () => {
     }
   };
 
-  const visibleQuestions = useMemo(() => {
-    const term = keyword.trim().toLowerCase();
-    const numbered = availableQuestions.map((question, index) => ({ question, number: index + 1 }));
-    if (!term) return numbered;
-    return numbered.filter(
-      ({ question }) =>
-        (question.content || '').toLowerCase().includes(term) ||
-        (question.subject || '').toLowerCase().includes(term)
-    );
-  }, [availableQuestions, keyword]);
+  const visibleQuestions = availableQuestions.map((question, index) => ({
+    question,
+    number: (questionPage - 1) * QUESTION_LIMIT + index + 1,
+  }));
+  const totalQuestionPages = Math.max(1, Math.ceil(questionTotal / QUESTION_LIMIT));
 
   // Câu đã chọn nhưng không nằm trong danh sách đã tải (đề cũ có thể chứa câu ngoài 100 câu đầu).
   const hiddenSelectedCount = useMemo(() => {
@@ -162,11 +180,13 @@ const ExamForm = () => {
 
             {hiddenSelectedCount > 0 && (
               <p className='rounded-md border border-warning bg-warning-soft px-4 py-3 text-ui-caption text-warning' role='status'>
-                {hiddenSelectedCount} câu đã chọn không nằm trong danh sách đang hiển thị; các câu này vẫn được giữ khi lưu đề.
+                {hiddenSelectedCount} câu đã chọn nằm ngoài trang/từ khóa hiện tại; các câu này vẫn được giữ khi lưu đề.
               </p>
             )}
 
-            {availableQuestions.length === 0 ? (
+            {questionLoading ? <LoadingState label='Đang tải câu hỏi…' /> : questionError ? (
+              <ErrorState message={questionError} onRetry={handleRetry} />
+            ) : questionTotal === 0 ? (
               <EmptyState title='Ngân hàng câu hỏi đang trống' message='Hãy tạo câu hỏi trước khi lập đề thi.' />
             ) : (
               <>
@@ -175,7 +195,10 @@ const ExamForm = () => {
                   label='Tìm câu hỏi'
                   placeholder='Tìm theo nội dung hoặc môn học…'
                   value={keyword}
-                  onChange={(event) => setKeyword(event.target.value)}
+                  onChange={(event) => {
+                    setKeyword(event.target.value);
+                    setQuestionPage(1);
+                  }}
                 />
                 {visibleQuestions.length === 0 ? (
                   <p className='py-6 text-center text-ui-caption text-ink-muted'>Không có câu hỏi nào khớp từ khóa.</p>
@@ -205,6 +228,17 @@ const ExamForm = () => {
                     })}
                   </div>
                 )}
+                <div className='flex flex-wrap items-center justify-between gap-3' aria-label='Phân trang câu hỏi'>
+                  <p className='text-ui-caption text-ink-muted'>Trang {questionPage}/{totalQuestionPages} · {questionTotal} câu hỏi</p>
+                  <div className='flex gap-2'>
+                    <Button variant='secondary' size='sm' disabled={questionPage <= 1} onClick={() => setQuestionPage((page) => page - 1)}>
+                      Trang trước
+                    </Button>
+                    <Button variant='secondary' size='sm' disabled={questionPage >= totalQuestionPages} onClick={() => setQuestionPage((page) => page + 1)}>
+                      Trang sau
+                    </Button>
+                  </div>
+                </div>
               </>
             )}
           </section>

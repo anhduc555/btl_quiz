@@ -1,396 +1,286 @@
-# Web thi trắc nghiệm trực tuyến
+# Quiz App — Hệ thống thi trắc nghiệm trực tuyến
 
-## Báo cáo tiến trình ngày 23/11/2026
+Ứng dụng web hỗ trợ giảng viên quản lý ngân hàng câu hỏi, tạo đề thi và theo dõi bài làm; sinh viên làm bài trực tuyến, lưu tiến độ và xem kết quả.
 
-### Lê Anh Đức
+**Bản dùng thử:** [https://btl-quiz-koxp.vercel.app/](https://btl-quiz-koxp.vercel.app/)
 
-#### Công việc đã hoàn thành theo ngày
+## Chức năng
 
-- **23/11:** Tạo trang mở đầu và route `/`; PR #24, commit `f8ef87d`.
-- **22/11:** Cấu hình Vercel cho các route SPA; PR #23, commit `f045009`.
-- **20/11:** Đồng bộ Login, Register và Profile với UI chung; commit `6e698f1`.
-- **12/11:** Cố định cổng Vite; commit `e8da42e`.
-- **11/11:** Sửa lỗi lint frontend; commit `a6755f3`. Cập nhật README cũ ở nhánh riêng; commit `57b942a` (nội dung được thay bằng báo cáo này).
-- **08/11:** Hoàn thiện quản lý người dùng và chẩn đoán MongoDB; commits `348dd2f`, `8d9e506`.
-- **07/11:** Hoàn thiện xác thực, hồ sơ, JWT; cập nhật README và hướng dẫn clone; commits `cc1d042`, `5d1d75c`, `782b2b2`.
-- **06/11:** Tạo README, `.gitignore`, dựng khung client/server và dọn file; commits `a35ecac`, `c6b5b7b`, `3e2c708`.
+### Sinh viên
 
-#### Kết quả
+- Đăng ký, đăng nhập và cập nhật hồ sơ.
+- Xem các đề đã xuất bản và bắt đầu làm bài.
+- Tự lưu câu trả lời, khôi phục bài đang làm và nộp bài.
+- Xem điểm, kết quả và lịch sử làm bài.
 
-- Frontend và backend đã deploy lên Vercel; đã kiểm tra các luồng teacher và student.
-- Đã nạp 180 câu hỏi mẫu vào database demo `quiz_deploy`.
-- `npm run lint` và `npm run build` của client đều đạt.
-- PR #23 và #24 đã merge vào `main` (commit của `main` tại thời điểm báo cáo: `4a6a3ab`).
+### Giảng viên
 
-## Các cập nhật trước đây
+- Quản lý ngân hàng câu hỏi trắc nghiệm; lọc, tìm kiếm và phân trang.
+- Tạo, chỉnh sửa, xuất bản, xem và xóa đề thi.
+- Quản lý tài khoản người dùng.
 
-> Các ghi chú bên dưới được giữ lại từ những lần báo cáo trước và phản ánh trạng thái tại ngày ghi trên từng mục; chúng không mô tả trạng thái hiện tại của dự án.
+> API kiểm tra quyền ở backend. Đăng ký công khai tạo tài khoản sinh viên; quyền giảng viên được cấp qua tài khoản quản trị/dữ liệu phát triển.
 
-## Cập nhật tiến trình 11/11/2026
+## Công nghệ và cấu trúc
 
-## Phần việc Đặng Minh Quang:
-- Đã fix conflict ở client/src/app/jsx
-- Khắc phục race giữa tự lưu và nộp bài 
-- Sửa 3 lỗi lint ở Examtakingpage.jsx
+- **Client:** React, Vite, React Router, Tailwind CSS, Zustand, Axios.
+- **Server:** Node.js, Express, Mongoose, MongoDB Atlas, JWT và bcrypt.
+- **Triển khai:** Frontend trên Vercel; URL API được cấu hình bằng biến môi trường.
 
-## Cập nhật tiến trình 10/11/2026
-
-## Phần việc Đặng Minh Quang: submissions
-- Đã thêm phần submissions, controller và routes
-- Đã viết phần trang làm bài(Đồng hồ đếm ngược, tự lưu nháp), trang kết quả, trang tính, lịch sử xem và xóa bài.
-- Chạy thử được trên máy bằng file test"seedexamtemp.js"
-## Còn lại:
-- Xử lí conflict ở client/src/app.jsx
-
-Hướng dẫn này giúp thành viên clone dự án, cấu hình môi trường riêng, chạy frontend/backend và tiếp tục làm phần được phân công. Hãy làm theo thứ tự; đặc biệt, mỗi người phải tự tạo `.env` trên máy mình và không commit các giá trị bí mật.
-
-## Báo cáo tiến trình ngày 09/11/2026
-
-### Nguyễn Hải Đăng (TV-A)
-
-#### Công việc đã hoàn thành
-
-- `f76ff4e`: Gắn `protect` và `authorize('teacher')` cho toàn bộ route `/api/questions`.
-- `165ec3a`: Cập nhật báo cáo tiến trình TV-A trong README.
-
-#### Kết quả kiểm tra
-
-- Mã nguồn route áp dụng middleware cho cả GET, POST, PUT và DELETE. Trong repo chưa có test tự động ghi nhận kiểm tra phân quyền sau thay đổi này.
-
-#### Việc còn lại
-
-- Khi tích hợp API đề thi/bài thi, bảo đảm response cho sinh viên đã loại `correctIndex`.
-- Kiểm tra hành vi xóa câu hỏi đang có trong đề. Guard hiện phụ thuộc model `Exam` đã được nạp; repo hiện chưa có model/route đề thi.
-- Chạy lại kiểm thử CRUD, phân quyền và luồng tích hợp trên môi trường chung.
-
-#### Trạng thái Git tại thời điểm báo cáo
-
-- Các commit trên đã có trên `feature/questions-api`, nhánh đang theo dõi `origin/feature/questions-api`; nhánh chưa được merge vào `main`.
-- README đang có chỉnh sửa cục bộ cho báo cáo theo ngày; phần chỉnh sửa này chưa được commit.
-
-## Báo cáo tiến trình ngày 08/11/2026
-
-### Lê Anh Đức: tài khoản, đăng nhập và khung dự án
-
-- Đã đồng bộ nhánh `main` tới commit `8d9e506`; PR #6 (ngân hàng câu hỏi) và PR #7 (cải thiện chẩn đoán kết nối MongoDB) đã được merge.
-- Đã hoàn thiện `UserManagePage`: tải danh sách người dùng, hiển thị trạng thái tải/lỗi/rỗng, xác nhận trước khi xóa và ngăn tài khoản hiện tại tự xóa.
-- Đã cài Tailwind CSS `4.3.5` cho Vite bằng `@tailwindcss/vite`; người thực hiện đã xác nhận utility styles hoạt động trên trang hồ sơ.
-- Đã kiểm tra thủ công trang quản lý người dùng trên giao diện và xác nhận hoạt động thành công.
-
-#### Việc Lê Anh Đức còn lại
-
-- Giới hạn route `/exams` cho vai trò `student`.
-- Kiểm tra giao diện trên màn hình điện thoại, gồm Navbar và trang quản lý người dùng.
-- Tiếp tục tích hợp với API đề thi và bài làm khi NGUYỄN QUÝ NHÂN, ĐẶNG MINH QUANG hoàn thành.
-
-#### Trạng thái Git
-
-- Các thay đổi trang quản lý người dùng và cấu hình Tailwind đang ở nhánh `feature/user-management`, chưa commit hoặc push tại thời điểm cập nhật README này.
-- Mỗi thành viên tiếp tục làm trên nhánh riêng; dữ liệu trong database MongoDB riêng của từng thành viên không tự đồng bộ.
-
-### Nguyễn Hải Đăng (TV-A)
-
-#### Công việc đã hoàn thành
-
-- `c937a9e`: Hoàn thiện schema và seed 30 câu hỏi thuộc ba môn; thêm script seed.
-- `93857fc`: Hoàn thiện API CRUD câu hỏi, lọc môn, phân trang và giao diện danh sách/form cho giảng viên.
-
-#### Kết quả kiểm tra
-
-- Theo ghi nhận trong `QUESTION_BANK_PROGRESS.md`, seed đã tạo 30 câu và chạy lặp không tăng số lượng; API được kiểm tra bằng test cô lập và Postman.
-- Build và lint riêng các file client của tính năng đã được kiểm tra; giao diện danh sách/form được xem ở chiều rộng 375px.
-
-#### Việc còn lại
-
-- Gắn xác thực và phân quyền cho các route câu hỏi.
-- Kiểm tra luồng tích hợp với đề thi; xác nhận xóa câu hỏi đang được sử dụng bị chặn đúng cách.
-
-#### Trạng thái Git tại thời điểm báo cáo
-
-- Các thay đổi schema/seed và API/giao diện được ghi trong `c937a9e` và `93857fc` trên nhánh `feature/questions-api`.
-
-
-## Báo cáo tiến trình ngày 07/11/2026
-
-### Lê Anh Đức: tài khoản, đăng nhập và khung dự án
-
-#### Công việc đã hoàn thành
-
-- Tạo model `User` với họ tên, email, mật khẩu và vai trò `student`/`teacher`.
-- Hash mật khẩu bằng `bcryptjs` trước khi lưu; mật khẩu được ẩn khỏi truy vấn mặc định.
-- Hoàn thiện API đăng ký, đăng nhập và phát hành JWT.
-- Thêm middleware `protect` để xác thực JWT và `authorize` để kiểm tra vai trò.
-- Hoàn thiện API xem/cập nhật hồ sơ, đổi mật khẩu, xem danh sách người dùng và xóa người dùng.
-- Tạo hàm `publicUser` để chuẩn hóa dữ liệu người dùng trả về, không gửi mật khẩu cho client.
-- Tạo API service phía client để tự gắn Bearer token và xử lý phiên hết hạn.
-- Hoàn thiện `AuthContext`, trang đăng nhập, trang đăng ký, trang hồ sơ và Navbar theo vai trò.
-- Bổ sung menu Navbar thu gọn trên màn hình nhỏ.
-
-#### Kết quả kiểm tra
-
-- Backend kết nối MongoDB Atlas thành công.
-- Đã kiểm tra API bằng Postman: đăng ký hợp lệ (`201`), email trùng (`409`), thiếu dữ liệu (`400`), đăng nhập hợp lệ (`200`), thông tin đăng nhập sai (`401`), API hồ sơ không token (`401`) và có token (`200`).
-- Đã kiểm tra cập nhật hồ sơ không cho tự nâng quyền; sai mật khẩu cũ khi đổi mật khẩu trả `400`; đổi mật khẩu thành công và đăng nhập lại trả `200`.
-- Token student gọi danh sách người dùng trả `403`; token teacher gọi thành công (`200`). Xóa ID không tồn tại trả `404`, ID sai định dạng trả `400`, xóa user kiểm thử thành công trả `204`.
-- Đã kiểm tra trong Atlas: mật khẩu được lưu dưới dạng bcrypt hash.
-- Đã đăng nhập giao diện bằng cả hai vai trò và xác nhận Navbar hiển thị menu tương ứng.
-
-#### Việc còn lại
-
-- `UserManagePage` hiện vẫn là trang placeholder; cần làm bảng người dùng và thao tác xóa có xác nhận.
-- Route `/exams` hiện mới yêu cầu đăng nhập; cần giới hạn cho vai trò `student`.
-- Tailwind CSS chưa được cài; các class tiện ích đang dùng trong một số trang chưa được áp dụng.
-- Chưa xác nhận menu/Navbar trên màn hình điện thoại.
-- Cần tiếp tục kiểm tra luồng giao diện hồ sơ và tích hợp các phần câu hỏi, đề thi, bài làm.
-
-#### Trạng thái Git tại thời điểm báo cáo
-
-Mã nguồn trước báo cáo này đã được push lên nhánh `main` trong commit `cc1d042` (`feat: implement account authentication and profile`).
-
-### Nguyễn Hải Đăng (TV-A)
-
-#### Công việc đã hoàn thành
-
-- `868ae1a`: Git ghi nhận baseline dự án gồm 37 file nền tảng như cấu hình React/Vite và Express, xác thực, hồ sơ và README.
-- `c6653e2`: Bắt đầu ngân hàng câu hỏi, thêm model `Question`, 30 câu hỏi seed và lệnh `npm run seed`.
-
-#### Kết quả kiểm tra
-
-- Lịch sử commit xác nhận các file model và seed đã được thêm. Không thấy kết quả chạy seed hoặc kiểm thử được ghi riêng cho ngày này.
-
-#### Việc còn lại
-
-- Hoàn thiện và kiểm tra API CRUD, giao diện ngân hàng câu hỏi, phân quyền và tích hợp với đề thi.
-
-#### Trạng thái Git tại thời điểm báo cáo
-
-- Có baseline `868ae1a` và checkpoint có thay đổi code `c6653e2`.
-- Các checkpoint `038d6c0` và `ef11eff` ghi nhận thay đổi rồi khôi phục `client/package.json` cùng lockfile; đây là thay đổi trung gian.
-
-## 1. Công nghệ và yêu cầu máy
-
-- React, Vite và React Router ở `client/`.
-- Express, Mongoose, MongoDB Atlas và JWT ở `server/`.
-- Server dùng CommonJS (`require`); client dùng ES modules (`import`). Không trộn cú pháp giữa hai phần.
-- Git.
-- Node.js **20.19 trở lên** hoặc **22.12 trở lên**. Đây là mức phiên bản yêu cầu trong lockfile hiện tại của Vite.
-- Tài khoản Postman hoặc REST client khác để kiểm tra API (tùy chọn).
-
-Kiểm tra Node và Git trước khi bắt đầu:
-
-```powershell
-node -v
-npm -v
-git --version
+```text
+client/   Giao diện, route và API client
+server/   REST API, xác thực, nghiệp vụ và kết nối MongoDB
 ```
 
-Nếu Node thấp hơn mức trên, hãy cài bản Node.js LTS mới rồi mở terminal mới.
+## Chạy dự án trên máy
 
-## 2. Clone dự án
+### Yêu cầu
 
-Mở PowerShell tại thư mục bạn muốn lưu dự án:
+- Node.js 20.19+ hoặc 22.12+.
+- npm và Git.
+- MongoDB Atlas hoặc MongoDB tương thích; cần cấu hình IP và database user có quyền đọc/ghi.
+
+### 1. Clone và cài dependencies
 
 ```powershell
 git clone https://github.com/anhduc555/btl_quiz.git
 cd btl_quiz
-git status
+
+cd server
+npm ci
+cd ..\client
+npm ci
+cd ..
 ```
 
-Nếu GitHub báo không có quyền truy cập, nhờ trưởng nhóm kiểm tra quyền collaborator và đăng nhập GitHub đúng tài khoản. Không dùng token GitHub làm mật khẩu MongoDB.
+### 2. Tạo biến môi trường
 
-## 3. Tạo file môi trường riêng
-
-Từ thư mục gốc `btl_quiz`, sao chép file mẫu:
+Tại thư mục gốc:
 
 ```powershell
 Copy-Item .\server\.env.example .\server\.env
 Copy-Item .\client\.env.example .\client\.env
 ```
 
-Mở `server/.env` bằng VS Code và điền các giá trị trên máy bạn:
+Điền `server/.env` bằng cấu hình riêng của bạn:
 
 ```dotenv
 PORT=5000
-MONGO_URI=<URI Atlas của bạn với database phát triển riêng>
-JWT_SECRET=<chuỗi bí mật ngẫu nhiên riêng của bạn>
+MONGO_URI=mongodb+srv://<database-user>:<password>@<cluster>/<database>
+JWT_SECRET=<chuỗi bí mật ngẫu nhiên>
 CLIENT_URL=http://localhost:5173
 ```
 
-`server/.env.example` hiện chưa có dòng `CLIENT_URL`; hãy thêm dòng đó vào `server/.env`. Server mặc định cũng dùng `http://localhost:5173`, nhưng khai báo rõ giúp phát hiện cấu hình lệch cổng dễ hơn.
-
-Tạo JWT secret cục bộ bằng lệnh sau, rồi chép kết quả vào `JWT_SECRET` trong `server/.env`:
-
-```powershell
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-Trong `client/.env`, giữ URL API phát triển:
+`CLIENT_URL` là origin của frontend và cần được thêm vào `server/.env`. Trong `client/.env`, dùng:
 
 ```dotenv
 VITE_API_URL=http://localhost:5000/api
 ```
 
-Không chép nguyên các giá trị mẫu `<...>` vào `.env`. Không gửi `.env` qua GitHub, chat nhóm hoặc ảnh chụp màn hình. `.gitignore` đã bỏ qua `.env`, `node_modules` và thư mục build; file `.env.example` không được chứa thông tin đăng nhập thật.
+Không commit hoặc chia sẻ `.env`, MongoDB URI, mật khẩu, JWT secret hay token. Mỗi thành viên nên dùng database phát triển riêng.
 
-## 4. Chuẩn bị MongoDB Atlas
+### 3. Khởi động server và client
 
-Mỗi thành viên dùng database phát triển riêng, ví dụ `quiz_dev_anh`, để seed và dữ liệu của người này không ảnh hưởng người khác.
+Mở hai terminal tại thư mục gốc dự án.
 
-1. Trong Atlas, chọn đúng project và cluster của nhóm.
-2. Vào **Security → Database & Network Access → IP Access List** và thêm IP hiện tại của máy đang chạy backend. Mỗi thành viên cần thêm IP mạng của mình. Tránh mở `0.0.0.0/0` nếu không cần.
-3. Trong **Database Users**, dùng một **database user** có quyền đọc/ghi database phát triển tương ứng. Tài khoản đăng nhập website Atlas không phải database user. Không dùng user có quyền `atlasAdmin` cho ứng dụng.
-4. Vào **Connect → Drivers**, lấy URI cho đúng cluster. Thay username/password mẫu bằng thông tin database user. Đặt tên database riêng sau hostname, ví dụ `quiz_dev_anh`.
-5. Nếu mật khẩu có ký tự `$ : / ? # [ ] @` hoặc dấu cách, hãy percent-encode ký tự đó trong URI hoặc đặt lại mật khẩu phù hợp cho URI. Không gửi URI/mật khẩu thật lên GitHub.
-
-Tài liệu Atlas chính thức:
-
-- [Quản lý IP Access List](https://www.mongodb.com/docs/atlas/security/ip-access-list/)
-- [Tạo và cấu hình Database Users](https://www.mongodb.com/docs/atlas/security-add-mongodb-users/)
-- [Xử lý lỗi kết nối Atlas](https://www.mongodb.com/docs/atlas/troubleshoot-connection/)
-- [Ký tự cần mã hóa trong MongoDB connection string](https://www.mongodb.com/docs/manual/reference/connection-string-options/)
-
-**Phân biệt lỗi:** `bad auth : authentication failed` là username/password/database user/URI không khớp. Lỗi IP whitelist yêu cầu thêm IP vào Access List. Cấp role database không sửa được sai mật khẩu; xác thực thành công nhưng thiếu quyền thường mới là lỗi authorization.
-
-## 5. Cài dependency
-
-Mở terminal thứ nhất tại thư mục dự án:
-
-```powershell
-cd server
-npm ci
-```
-
-Mở terminal thứ hai tại thư mục dự án:
-
-```powershell
-cd client
-npm ci
-```
-
-Chạy `npm ci` đúng trong từng thư mục vì mỗi phần có `package-lock.json` riêng. Không chạy lệnh cài ở thư mục gốc và không xóa lockfile để chữa lỗi cài đặt.
-
-## 6. Chạy ứng dụng
-
-### Terminal 1: backend
+**Terminal 1 — backend:**
 
 ```powershell
 cd server
 npm run dev
 ```
 
-Khi khởi động thành công, terminal phải in cả hai dòng:
+Server kết nối database rồi chạy ở `http://localhost:5000`. Kiểm tra `http://localhost:5000/api/health`; kết quả mong đợi là `{"status":"ok"}`. Xem log khởi động để xác nhận MongoDB đã kết nối.
 
-```text
-Đã kết nối MongoDB
-Server đang chạy
-```
-
-Mở `http://localhost:5000/api/health`; kết quả mong đợi:
-
-```json
-{"status":"ok"}
-```
-
-Lưu ý: `/api/health` chỉ kiểm tra Express đang phản hồi; hãy xem log `Đã kết nối MongoDB` để xác nhận database.
-
-### Terminal 2: frontend
+**Terminal 2 — frontend:**
 
 ```powershell
 cd client
 npm run dev
 ```
 
-Mở đúng URL Vite in ra ở terminal, thường là `http://localhost:5173`. Nếu Vite tự chuyển sang cổng khác như `5174`, cập nhật `CLIENT_URL` trong `server/.env` thành đúng origin frontend rồi khởi động lại backend.
+Mở URL Vite hiển thị trong terminal, thường là `http://localhost:5173`.
 
-Giữ cả hai terminal đang chạy khi sử dụng ứng dụng. Nếu sửa `.env`, dừng và khởi động lại tiến trình tương ứng; Vite chỉ nạp `client/.env` lúc khởi động.
+### Seed câu hỏi mẫu (tùy chọn)
 
-## 7. Luồng xác thực và API hiện có
-
-Đăng ký công khai luôn tạo tài khoản `student`; không gửi `role: "teacher"` từ giao diện/API đăng ký. Tài khoản teacher kiểm thử phải được tạo qua seed hoặc quy trình dev do trưởng nhóm quản lý.
-
-API hiện có:
-
-| Method | Endpoint | Quyền | Kết quả chính |
-|---|---|---|---|
-| `POST` | `/api/auth/register` | Công khai | `201`, tài khoản mới; email trùng trả `409` |
-| `POST` | `/api/auth/login` | Công khai | `200` và token; thông tin đăng nhập sai trả `401` |
-| `GET` | `/api/users/me` | Đăng nhập | Thông tin người dùng hiện tại |
-| `PUT` | `/api/users/me` | Đăng nhập | Chỉ cập nhật `name`; không nhận `role` |
-| `PUT` | `/api/users/me/password` | Đăng nhập | Đổi mật khẩu; mật khẩu cũ sai trả `400` |
-| `GET` | `/api/users` | Teacher | Danh sách người dùng; student nhận `403` |
-| `DELETE` | `/api/users/:id` | Teacher | Xóa user; thành công trả `204` |
-
-Các request cần đăng nhập gửi header:
-
-```text
-Authorization: Bearer <token>
-```
-
-Client nên gọi API qua `client/src/services/api.js`; service tự gắn token. Không tự lưu hoặc log token trong mã nguồn. Mọi response user dùng trường `id` (không phải `_id`) và không chứa `password`.
-
-## 8. Quy trình Git để làm phần được giao
-
-Không code trực tiếp lên `main`. Mỗi thành viên dùng một feature branch riêng:
+Chỉ chạy trên database phát triển đã chọn trong `server/.env`:
 
 ```powershell
-git switch main
-git pull origin main
-git switch -c feature/questions
+cd server
+npm run seed
 ```
 
-Đổi tên branch theo phần của bạn, ví dụ `feature/questions`, `feature/exams` hoặc `feature/submissions`. Nếu branch đã tồn tại trên máy, dùng `git switch <tên-branch>` thay vì tạo lại.
+Lệnh này ghi dữ liệu câu hỏi mẫu vào database. Không chạy trên database production nếu chưa sao lưu và xác nhận dữ liệu đích.
 
-Trong quá trình làm:
+## Kiểm tra trước khi tạo Pull Request
 
-- Trước khi bắt đầu mỗi buổi, lấy thay đổi mới từ `main` theo hướng dẫn nhóm.
-- Commit nhỏ, thường xuyên; dùng tiền tố như `feat:`, `fix:`, `docs:` hoặc `refactor:`.
-- Chỉ thêm file thuộc phần mình; phối hợp trước khi sửa file dùng chung `server/server.js` và `client/src/App.jsx`.
-- Mỗi người tự đăng ký route backend và frontend theo hợp đồng nhóm; không ghi đè toàn bộ file dùng chung để thêm route.
-- Push feature branch và mở Pull Request để trưởng nhóm kiểm tra, tích hợp.
-- Kiểm tra `git status` trước khi commit; tuyệt đối không stage `server/.env`, `client/.env`, `node_modules` hoặc token.
-
-Ví dụ sau khi đã làm:
-
-```powershell
-git status
-git add server/routes/questionRoutes.js server/controllers/questionController.js
-git commit -m "feat: them API ngan hang cau hoi"
-git push -u origin feature/questions
-```
-
-Điều chỉnh đường dẫn và tên branch theo đúng file/phần bạn làm.
-
-## 9. Kiểm tra trước khi mở Pull Request
-
-Trong `client/`, có thể chạy:
+Trong `client/`:
 
 ```powershell
 npm run lint
 npm run build
 ```
 
-Sau đó kiểm tra thủ công cả hai terminal, trang đăng nhập, role student/teacher và API của phần mình. Backend hiện chưa có bộ test tự động cấu hình trong `package.json`; không dùng `npm test` để kiểm tra.
+Trong `server/`:
 
-Trước khi gửi PR, xác nhận:
+```powershell
+npm test
+npm audit
+```
 
-- Server kết nối đúng database phát triển riêng.
-- Client gọi đúng `VITE_API_URL`; CORS khớp origin frontend.
-- API dùng đúng method, status code, kiểm tra quyền và không trả password/đáp án bí mật.
-- Không có `.env`, password, MongoDB URI thật, JWT secret hoặc token trong diff.
-- README/API contract được cập nhật nếu phần của bạn thêm endpoint hoặc cách chạy mới.
+Backend có bộ kiểm thử tự động cho quyền xem bài nộp và việc response kết quả không làm lộ đáp án đúng. Các test dùng model giả lập, vì vậy vẫn cần kiểm thử thủ công các luồng teacher/student trên môi trường có database trước khi phát hành.
 
-## 10. Lỗi thường gặp
+## Triển khai
 
-| Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
+- **Demo:** [btl-quiz-koxp.vercel.app](https://btl-quiz-koxp.vercel.app/)
+- Frontend dùng `client/` làm Root Directory trên Vercel, Build Command `npm run build`, Output Directory `dist`. `client/vercel.json` cấu hình rewrite cho các route SPA.
+- Cấu hình `VITE_API_URL` trên project frontend thành URL API production có hậu tố `/api`.
+- Backend cần các biến `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL`; `CLIENT_URL` phải khớp origin frontend production.
+- Không đưa giá trị bí mật hoặc tài khoản thử nghiệm vào README. Sau khi thay biến môi trường, redeploy project tương ứng.
+
+## Trạng thái hiện tại
+
+Bản cập nhật ngày **05/12/2026** đã qua `npm run lint`, `npm run build`, 10 kiểm thử backend, kiểm tra cú pháp JavaScript và `npm audit` (0 lỗ hổng). API health cục bộ trả về `200 OK`. Bộ test backend tập trung vào phân quyền xem kết quả và xác nhận response không chứa `correctIndex`; đây chưa phải bộ kiểm thử đầu cuối với MongoDB thật.
+
+## Phân công thành viên
+
+| Thành viên | Phạm vi phụ trách | Tình trạng tính năng chính |
 |---|---|---|
-| `bad auth : authentication failed` | Dùng Atlas web login thay database user; sai username/password/cluster; URI còn placeholder; password có ký tự chưa encode | Kiểm tra Database Users, lấy lại URI từ đúng cluster, cập nhật `.env`, restart backend |
-| `IP address is not allowed` hoặc server không kết nối Atlas | IP mạng hiện tại chưa ở IP Access List hoặc IP đã đổi | Thêm current IP trong Atlas; mỗi thành viên thêm IP của mình |
-| `Cannot find module` / `MODULE_NOT_FOUND` | Cài dependency sai thư mục hoặc thiếu file route | Chạy `npm ci` trong đúng `server/` hoặc `client/`; kiểm tra file route được commit/push |
-| `EADDRINUSE` | Cổng `5000` hoặc `5173` đang được tiến trình khác dùng | Dừng terminal server/Vite cũ; nếu frontend đổi cổng, cập nhật `CLIENT_URL` |
-| Trình duyệt báo CORS | Origin frontend khác `CLIENT_URL` | So URL ở thanh địa chỉ với `CLIENT_URL`; sửa `.env` server và restart backend |
-| Register báo email đã dùng (`409`) | Email đã tồn tại trong database đó | Dùng email mới hoặc chọn đúng database cá nhân |
-| Đăng nhập trả `401` | Email/mật khẩu sai hoặc token hết hạn | Xác nhận tài khoản nằm trong database đúng; đăng nhập lại. Sai mật khẩu không phải lỗi CORS |
-| Trang trắng hoặc Vite báo lỗi import | File chưa lưu, thiếu export/import, sai tên file hoặc route | Xem terminal client và DevTools Console; sửa lỗi đầu tiên rồi tải lại trang |
-| API trả `403` | Đã đăng nhập nhưng role không đủ | Kiểm tra role và middleware; register công khai mặc định chỉ tạo student |
+| **Lê Anh Đức** | Khung dự án; xác thực, hồ sơ và quản lý người dùng; tích hợp UI dùng chung, trang mở đầu, cấu hình route SPA và triển khai. | Phần nền đã tích hợp; cập nhật hardening và kiểm thử được ghi bên dưới. |
+| **Nguyễn Hải Đăng** | Model/seed câu hỏi; API CRUD, kiểm tra quyền, lọc và phân trang; giao diện ngân hàng câu hỏi cho giảng viên. | Đã tích hợp. |
+| **Nguyễn Quý Nhân** | Model và API đề thi; kiểm tra dữ liệu, tạo/sửa/xuất bản/xóa đề; trang danh sách, chi tiết và form chọn câu hỏi. | Đã tích hợp. |
+| **Đặng Minh Quang** | API và model bài làm; bắt đầu, lưu/khôi phục, hạn giờ, nộp và chấm điểm; giao diện làm bài, kết quả và lịch sử. | Đã tích hợp. |
 
-Khi cần nhờ hỗ trợ, gửi chính xác thông báo lỗi từ terminal/Network nhưng che `MONGO_URI`, password, `JWT_SECRET`, token và dữ liệu cá nhân.
+> Các tài khoản tác giả trong lịch sử Git được quy về thành viên như sau: `Danq-07` là Nguyễn Hải Đăng; `quyynhann1` là Nguyễn Quý Nhân; `anhduc555` dùng cùng email Git với Lê Anh Đức. Các bảng dưới ghi toàn bộ lịch sử trên `main` tại `d38caae`: 56 commit nội dung và 25 commit merge/đồng bộ.
+
+### Lê Anh Đức
+
+| Ngày | Commit | Nhiệm vụ và thay đổi |
+|---|---|---|
+| 06/11 | [`a35ecac`](https://github.com/anhduc555/btl_quiz/commit/a35ecac) | Khởi tạo README và `.gitignore` cho repository. |
+| 06/11 | [`c6b5b7b`](https://github.com/anhduc555/btl_quiz/commit/c6b5b7b) | Dựng cấu trúc client React/Vite, server Express, cấu hình môi trường và các trang khung. |
+| 06/11 | [`3e2c708`](https://github.com/anhduc555/btl_quiz/commit/3e2c708) | Gỡ các asset mẫu mặc định của Vite/React không dùng trong sản phẩm. |
+| 07/11 | [`cc1d042`](https://github.com/anhduc555/btl_quiz/commit/cc1d042) | Xây dựng đăng ký, đăng nhập, hồ sơ, JWT, middleware xác thực/phân quyền và API tài khoản. |
+| 07/11 | [`5d1d75c`](https://github.com/anhduc555/btl_quiz/commit/5d1d75c) | Ghi tiến độ xác thực và hồ sơ vào README. |
+| 07/11 | [`782b2b2`](https://github.com/anhduc555/btl_quiz/commit/782b2b2) | Bổ sung hướng dẫn clone, cài đặt và tiếp tục phát triển dự án. |
+| 08/11 | [`8d9e506`](https://github.com/anhduc555/btl_quiz/commit/8d9e506) | Cải thiện chẩn đoán lỗi MongoDB; củng cố xác thực, model User và cấu hình server. |
+| 08/11 | [`348dd2f`](https://github.com/anhduc555/btl_quiz/commit/348dd2f) | Hoàn thiện trang quản lý người dùng, bổ sung Tailwind và cập nhật README. |
+| 11/11 | [`a6755f3`](https://github.com/anhduc555/btl_quiz/commit/a6755f3) | Sửa các lỗi lint frontend. |
+| 12/11 | [`e8da42e`](https://github.com/anhduc555/btl_quiz/commit/e8da42e) | Cố định cổng Vite để khớp cấu hình CORS khi phát triển. |
+| 20/11 | [`6e698f1`](https://github.com/anhduc555/btl_quiz/commit/6e698f1) | Đồng bộ Login, Register và Profile với UI dùng chung. |
+| 22/11 | [`f045009`](https://github.com/anhduc555/btl_quiz/commit/f045009) | Thêm rewrite Vercel để tải trực tiếp các route SPA. |
+| 23/11 | [`f8ef87d`](https://github.com/anhduc555/btl_quiz/commit/f8ef87d) | Tạo trang mở đầu công khai và route trang chủ. |
+| 23/11 | [`fe657b8`](https://github.com/anhduc555/btl_quiz/commit/fe657b8) | Cập nhật báo cáo tiến độ cá nhân trong README. |
+| 23/11 | [`d38caae`](https://github.com/anhduc555/btl_quiz/commit/d38caae) | Chỉnh logo và kích thước thành phần trên Navbar. |
+
+### Nguyễn Hải Đăng (A)
+
+| Ngày | Commit | Nhiệm vụ và thay đổi |
+|---|---|---|
+| 08/11 | [`c937a9e`](https://github.com/anhduc555/btl_quiz/commit/c937a9e) | Tạo schema câu hỏi và seed dữ liệu ban đầu. |
+| 08/11 | [`93857fc`](https://github.com/anhduc555/btl_quiz/commit/93857fc) | Hoàn thiện ngân hàng câu hỏi: API và giao diện quản lý câu hỏi. |
+| 09/11 | [`f76ff4e`](https://github.com/anhduc555/btl_quiz/commit/f76ff4e) | Bổ sung bảo vệ route câu hỏi bằng xác thực/điều kiện quyền. |
+| 09/11 | [`165ec3a`](https://github.com/anhduc555/btl_quiz/commit/165ec3a) | Ghi phần tiến độ thành viên A vào README. |
+| 09/11 | [`a506ca0`](https://github.com/anhduc555/btl_quiz/commit/a506ca0) | Cập nhật chi tiết tiến độ công việc ngày 09/11. |
+| 16/11 | [`6dcd8a8`](https://github.com/anhduc555/btl_quiz/commit/6dcd8a8) | Bổ sung các component giao diện dùng chung. |
+| 16/11 | [`f6712ee`](https://github.com/anhduc555/btl_quiz/commit/f6712ee) | Thêm trạng thái UI dùng chung dạng inline và block. |
+| 16/11 | [`164997e`](https://github.com/anhduc555/btl_quiz/commit/164997e) | Tạo bố cục trang và điều hướng dùng chung. |
+| 16/11 | [`9bd4f42`](https://github.com/anhduc555/btl_quiz/commit/9bd4f42) | Hoàn thiện nền tảng thiết kế dùng chung cho frontend. |
+| 17/11 | [`75d2a34`](https://github.com/anhduc555/btl_quiz/commit/75d2a34) | Sửa và đồng bộ các component UI nền tảng. |
+
+### Nguyễn Quý Nhân (C)
+
+| Ngày | Commit | Nhiệm vụ và thay đổi |
+|---|---|---|
+| 08/11 | [`e2cab2b`](https://github.com/anhduc555/btl_quiz/commit/e2cab2b) | Xây dựng backend CRUD đề thi. |
+| 09/11 | [`095c88f`](https://github.com/anhduc555/btl_quiz/commit/095c88f) | Tạo giao diện danh sách, form tạo và trang chi tiết đề thi. |
+| 09/11 | [`a6aecc2`](https://github.com/anhduc555/btl_quiz/commit/a6aecc2) | Tích hợp module tạo đề và ngân hàng câu hỏi; bổ sung service, route và trang quản lý câu hỏi. |
+| 09/11 | [`5251d24`](https://github.com/anhduc555/btl_quiz/commit/5251d24) | Bổ sung mục Navbar để truy cập module đề thi/ngân hàng câu hỏi. |
+| 09/11 | [`aafec88`](https://github.com/anhduc555/btl_quiz/commit/aafec88) | Điều chỉnh form đề thi khớp response của Question API. |
+| 09/11 | [`6e9d8f0`](https://github.com/anhduc555/btl_quiz/commit/6e9d8f0) | Hoàn thiện CRUD đề thi và validation dữ liệu. |
+| 09/11 | [`bd9c5ca`](https://github.com/anhduc555/btl_quiz/commit/bd9c5ca) | Đồng bộ ExamList với định dạng response của backend. |
+| 09/11 | [`892385d`](https://github.com/anhduc555/btl_quiz/commit/892385d) | Bổ sung middleware/model câu hỏi và sửa lỗi hiển thị danh sách đề. |
+| 10/11 | [`33bd876`](https://github.com/anhduc555/btl_quiz/commit/33bd876) | Bổ sung số câu hỏi và nút xuất bản ở ExamList. |
+| 10/11 | [`4e3f84e`](https://github.com/anhduc555/btl_quiz/commit/4e3f84e) | Hoàn thiện ExamForm: chọn câu hỏi và kiểm tra đầu vào. |
+| 10/11 | [`a9d7393`](https://github.com/anhduc555/btl_quiz/commit/a9d7393) | Bổ sung xóa đề, hoàn tất các thao tác CRUD chính. |
+| 11/11 | [`4f6e147`](https://github.com/anhduc555/btl_quiz/commit/4f6e147) | Hoàn thiện luồng sửa đề, dùng cấu hình API chung và sửa hiển thị đáp án đúng. |
+| 11/11 | [`671f39a`](https://github.com/anhduc555/btl_quiz/commit/671f39a) | Đồng bộ middleware auth, sửa đề và chuẩn hóa hiển thị đáp án. |
+| 11/11 | [`7945770`](https://github.com/anhduc555/btl_quiz/commit/7945770) | Sửa lỗi crash App và hoàn thiện chỉnh sửa đề/hiển thị đáp án. |
+| 11/11 | [`3934f88`](https://github.com/anhduc555/btl_quiz/commit/3934f88) | Tăng validation API đề: trả lỗi 400 và xác minh ID câu hỏi thực tế. |
+| 12/11 | [`03f5b95`](https://github.com/anhduc555/btl_quiz/commit/03f5b95) | Tăng số câu hỏi tải trong form tạo đề. |
+| 12/11 | [`fb3bd5a`](https://github.com/anhduc555/btl_quiz/commit/fb3bd5a) | Sửa cảnh báo dependency của `useEffect` trong ExamList. |
+| 14/11 | [`c87d782`](https://github.com/anhduc555/btl_quiz/commit/c87d782) | Dọn hàm tải đề thừa và hoàn thiện lint ExamList. |
+| 16/11 | [`af2e94d`](https://github.com/anhduc555/btl_quiz/commit/af2e94d) | Xây dựng trang danh sách đề thi dành cho sinh viên. |
+| 18/11 | [`76f7058`](https://github.com/anhduc555/btl_quiz/commit/76f7058) | Cập nhật giao diện StudentExamListPage (commit WIP). |
+| 22/11 | [`b9fcfb7`](https://github.com/anhduc555/btl_quiz/commit/b9fcfb7) | Hoàn thiện giao diện và route trang danh sách đề sinh viên. |
+
+### Đặng Minh Quang (D)
+
+| Ngày | Commit | Nhiệm vụ và thay đổi |
+|---|---|---|
+| 08/11 | [`e5f72f9`](https://github.com/anhduc555/btl_quiz/commit/e5f72f9) | Tạo model, controller, route và API nộp/chấm bài ban đầu. |
+| 10/11 | [`6b23815`](https://github.com/anhduc555/btl_quiz/commit/6b23815) | Bổ sung API bắt đầu bài, lưu nháp, nộp bài và chấm điểm. |
+| 10/11 | [`55a1e32`](https://github.com/anhduc555/btl_quiz/commit/55a1e32) | Tạo giao diện làm bài, kết quả, lịch sử và store trạng thái student. |
+| 10/11 | [`a9a8a02`](https://github.com/anhduc555/btl_quiz/commit/a9a8a02) | Cập nhật README ghi tiến độ phần submissions. |
+| 14/11 | [`ca2d915`](https://github.com/anhduc555/btl_quiz/commit/ca2d915) | Thêm kiểm tra hạn giờ phía server, khôi phục bài và xóa mềm lịch sử. |
+| 15/11 | [`dbda0b4`](https://github.com/anhduc555/btl_quiz/commit/dbda0b4) | Sửa API active để nhận biết bài tự nộp khi hết giờ và tránh tạo lượt làm trùng. |
+| 17/11 | [`694337e`](https://github.com/anhduc555/btl_quiz/commit/694337e) | Commit tạm thêm file ZIP và seed test; các file tạm được gỡ ở commit sau. |
+| 17/11 | [`432e42b`](https://github.com/anhduc555/btl_quiz/commit/432e42b) | Làm mới giao diện các trang teacher: đề thi, câu hỏi và người dùng. |
+| 21/11 | [`b4e27c7`](https://github.com/anhduc555/btl_quiz/commit/b4e27c7) | Xóa ZIP tạm; dù tiêu đề ghi WIP UI teacher, commit này không chứa thay đổi giao diện. |
+| 21/11 | [`baed573`](https://github.com/anhduc555/btl_quiz/commit/baed573) | Xóa script seed tạm sau khi không còn dùng. |
+
+<details>
+<summary>25 commit merge, tích hợp Pull Request và đồng bộ nhánh</summary>
+
+Các merge PR được liệt kê riêng để không nhầm thao tác tích hợp với commit nội dung. Những merge đồng bộ có thay đổi xử lý conflict được ghi rõ.
+
+| Ngày | Commit | Tác giả merge/đồng bộ | Kết quả tích hợp |
+|---|---|---|---|
+| 08/11 | [`867cb9c`](https://github.com/anhduc555/btl_quiz/commit/867cb9c) | Nguyễn Hải Đăng | Tích hợp PR #6 — khởi đầu feature ngân hàng câu hỏi. |
+| 09/11 | [`21664ec`](https://github.com/anhduc555/btl_quiz/commit/21664ec) | Lê Anh Đức | Tích hợp PR #10 — Question API. |
+| 09/11 | [`bc901f2`](https://github.com/anhduc555/btl_quiz/commit/bc901f2) | Lê Anh Đức | Tích hợp PR #12 — cập nhật Question API. |
+| 09/11 | [`c8d8da4`](https://github.com/anhduc555/btl_quiz/commit/c8d8da4) | Nguyễn Quý Nhân | Gộp main vào nhánh đề thi và xử lý conflict. |
+| 11/11 | [`dc3c621`](https://github.com/anhduc555/btl_quiz/commit/dc3c621) | Lê Anh Đức | Tích hợp PR #14 — sửa lint frontend. |
+| 11/11 | [`57323e9`](https://github.com/anhduc555/btl_quiz/commit/57323e9) | Lê Anh Đức | Tích hợp PR #13 — Question API và phân quyền. |
+| 11/11 | [`b88dee8`](https://github.com/anhduc555/btl_quiz/commit/b88dee8) | Nguyễn Quý Nhân | Đồng bộ main mới nhất vào nhánh đề thi. |
+| 11/11 | [`f6700dc`](https://github.com/anhduc555/btl_quiz/commit/f6700dc) | Lê Anh Đức | Tích hợp PR #11 — chức năng đề thi. |
+| 11/11 | [`1b37968`](https://github.com/anhduc555/btl_quiz/commit/1b37968) | Đặng Minh Quang | Chặn race giữa lưu nháp và nộp bài; sửa lint, đồng bộ main. |
+| 12/11 | [`40c05a2`](https://github.com/anhduc555/btl_quiz/commit/40c05a2) | Đặng Minh Quang | Gộp main mới nhất vào nhánh submissions. |
+| 12/11 | [`9ea80fe`](https://github.com/anhduc555/btl_quiz/commit/9ea80fe) | Lê Anh Đức | Tích hợp PR #9 — luồng nộp và chấm bài. |
+| 14/11 | [`48e3090`](https://github.com/anhduc555/btl_quiz/commit/48e3090) | Nguyễn Quý Nhân | Gộp main vào nhánh kiểm tra/validation đề thi. |
+| 14/11 | [`ccfcb11`](https://github.com/anhduc555/btl_quiz/commit/ccfcb11) | Nguyễn Quý Nhân | Tích hợp PR #16 — validation đề thi. |
+| 14/11 | [`c7794fb`](https://github.com/anhduc555/btl_quiz/commit/c7794fb) | Nguyễn Quý Nhân | Xử lý conflict ở ExamList. |
+| 18/11 | [`9ab42f9`](https://github.com/anhduc555/btl_quiz/commit/9ab42f9) | Lê Anh Đức | Tích hợp PR #17 — UI foundation dùng chung. |
+| 18/11 | [`ff4142b`](https://github.com/anhduc555/btl_quiz/commit/ff4142b) | Đặng Minh Quang | Đồng bộ main vào nhánh chỉnh giao diện teacher. |
+| 18/11 | [`8442c47`](https://github.com/anhduc555/btl_quiz/commit/8442c47) | Nguyễn Quý Nhân | Tích hợp luồng giao diện student gồm danh sách và điều hướng làm bài. |
+| 19/11 | [`bdc7653`](https://github.com/anhduc555/btl_quiz/commit/bdc7653) | Nguyễn Quý Nhân | Tích hợp PR #20 — UI student. |
+| 20/11 | [`3bed617`](https://github.com/anhduc555/btl_quiz/commit/3bed617) | Lê Anh Đức | Tích hợp PR #21 — đồng bộ trang tài khoản với UI chung. |
+| 21/11 | [`acb66cc`](https://github.com/anhduc555/btl_quiz/commit/acb66cc) | Đặng Minh Quang | Đồng bộ main vào nhánh chỉnh giao diện teacher. |
+| 21/11 | [`8152dab`](https://github.com/anhduc555/btl_quiz/commit/8152dab) | Lê Anh Đức | Tích hợp PR #19 — UI teacher. |
+| 22/11 | [`b944f5f`](https://github.com/anhduc555/btl_quiz/commit/b944f5f) | Lê Anh Đức | Tích hợp PR #22 — hoàn thiện danh sách đề student. |
+| 22/11 | [`f95c895`](https://github.com/anhduc555/btl_quiz/commit/f95c895) | Lê Anh Đức | Tích hợp PR #23 — rewrite route SPA trên Vercel. |
+| 23/11 | [`4a6a3ab`](https://github.com/anhduc555/btl_quiz/commit/4a6a3ab) | Lê Anh Đức | Tích hợp PR #24 — trang mở đầu. |
+| 23/11 | [`df02f98`](https://github.com/anhduc555/btl_quiz/commit/df02f98) | Lê Anh Đức | Tích hợp PR #25 — cập nhật báo cáo tiến độ. |
+
+</details>
+
+### Cập nhật hardening và kiểm thử — 05/12/2026
+
+Lê Anh Đức hoàn thiện các thay đổi: lưu snapshot câu hỏi/đáp án cho lượt thi mới; khóa sửa đề/câu hỏi đã được sử dụng; chuẩn hóa kiểm tra ID và lỗi server; bổ sung tìm kiếm/phân trang câu hỏi trong form tạo đề; đồng bộ giao diện student; cập nhật Mongoose và dependency phát triển. Bổ sung 10 test backend về quyền xem kết quả và bảo vệ đáp án; `npm audit` không phát hiện lỗ hổng.
+
+## Quy ước đóng góp
+
+1. Cập nhật `main` rồi tạo nhánh riêng cho công việc; không phát triển trực tiếp trên `main`.
+2. Commit nhỏ, đặt tên rõ nghĩa, ví dụ `feat: ...`, `fix: ...`, `docs: ...`.
+3. Không commit `.env`, `node_modules`, dữ liệu bí mật hoặc file build.
+4. Mở Pull Request, mô tả chức năng, cách kiểm tra và ảnh giao diện nếu có thay đổi UI.
+5. Chạy lint/build và kiểm tra các luồng liên quan trước khi yêu cầu review.
+
+## Bảo mật và dữ liệu
+
+- Mật khẩu được băm ở backend; API dùng JWT và phân quyền theo vai trò.
+- Không gửi `correctIndex` trong dữ liệu câu hỏi hoặc response kết quả dành cho sinh viên.
+- Sinh viên chỉ xem bài làm của mình; giảng viên chỉ xem kết quả thuộc đề do mình tạo.
+- Đề thi và câu hỏi đã có lượt làm được khóa chỉnh sửa/xóa để bảo toàn kết quả.
+- Dùng database riêng cho phát triển/kiểm thử; không dùng tài khoản quản trị Atlas cho ứng dụng.
+- Không ghi secret, token hoặc thông tin cá nhân vào log, README hay ảnh chụp màn hình.

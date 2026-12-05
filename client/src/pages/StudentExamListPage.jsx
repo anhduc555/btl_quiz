@@ -1,114 +1,70 @@
-import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../services/api';
+import Badge from '../components/ui/Badge';
+import EmptyState from '../components/ui/EmptyState';
+import ErrorState from '../components/ui/ErrorState';
+import LoadingState from '../components/ui/LoadingState';
+import PageHeader from '../components/ui/PageHeader';
 
-const StudentExamListPage = () => {
+const outlineLinkClass = 'inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-surface px-4 py-2.5 font-semibold text-ink no-underline hover:bg-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+const primaryLinkClass = 'inline-flex min-h-11 items-center justify-center rounded-md border border-brand bg-brand px-4 py-2.5 font-semibold text-surface no-underline hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+
+export default function StudentExamListPage() {
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const navigate = useNavigate();
+  const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    const fetchStudentExams = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const res = await api.get('/exams');
-        const allExams = res.data.items || res.data || [];
-        const publishedExams = allExams.filter((exam) => exam.status === 'published');
-        setExams(publishedExams);
-      } catch (err) {
-        console.error('Lỗi khi tải danh sách đề thi:', err);
-        setError('Không thể tải danh sách đề thi. Vui lòng thử lại sau.');
-      } finally {
-        setLoading(false);
-      }
-    };
+    let active = true;
+    api.get('/exams')
+      .then(({ data }) => {
+        if (!active) return;
+        const list = data.items || data || [];
+        setExams(list.filter((exam) => exam.status === 'published'));
+        setError('');
+      })
+      .catch((err) => {
+        if (active) setError(err.response?.data?.message || 'Không thể tải danh sách đề thi.');
+      })
+      .finally(() => { if (active) setLoading(false); });
 
-    fetchStudentExams();
-  }, []);
+    return () => { active = false; };
+  }, [reloadKey]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 !text-[#202127]">
-      {/* Tiêu đề trang và nút xem lịch sử */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="mb-1 text-xs font-bold uppercase tracking-wider text-[#951e34]">
-            Khu vực học sinh
-          </p>
-          <h1 className="text-2xl font-bold !text-[#202127]">Đề thi của tôi</h1>
-          <p className="mt-1 text-sm !text-gray-600">
-            Chọn một đề thi đã xuất bản để bắt đầu. Chúc bạn làm bài thật tốt!
-          </p>
-        </div>
+    <section className='space-y-6'>
+      <PageHeader
+        eyebrow='Khu vực học sinh'
+        title='Đề thi đã xuất bản'
+        description='Chọn một đề thi để bắt đầu làm bài.'
+        actions={<Link to='/submissions/history' className={outlineLinkClass}>Lịch sử làm bài</Link>}
+      />
 
-        <Link
-          to="/submissions/history"
-          className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium !text-[#202127] shadow-sm transition hover:bg-gray-50"
-        >
-          Lịch sử làm bài ↗
-        </Link>
-      </div>
-
-      {/* Trạng thái Loading / Error / Empty */}
-      {loading && (
-        <div className="rounded-xl border border-gray-200 bg-white p-10 text-center shadow-sm">
-          <p className="text-sm !text-gray-500">Đang tải danh sách đề thi...</p>
-        </div>
-      )}
-
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-      {!loading && !error && exams.length === 0 && (
-        <div className="rounded-xl border border-gray-200 bg-white p-10 text-center shadow-sm">
-          <p className="italic !text-gray-500">Hiện tại chưa có đề thi nào được xuất bản.</p>
-        </div>
-      )}
-
-      {/* Danh sách các card đề thi */}
-      {!loading && !error && exams.length > 0 && (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+      {loading ? <LoadingState label='Đang tải danh sách đề thi…' /> : error ? (
+        <ErrorState message={error} onRetry={() => { setLoading(true); setReloadKey((key) => key + 1); }} />
+      ) : exams.length === 0 ? (
+        <EmptyState title='Chưa có đề thi' message='Hiện chưa có đề thi nào được xuất bản.' />
+      ) : (
+        <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
           {exams.map((exam) => (
-            <div
-              key={exam._id}
-              className="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-6 shadow-sm transition hover:shadow-md"
-            >
-              <div>
-                <div className="mb-4 flex items-center justify-between">
-                  <div className="flex h-8 w-8 items-center justify-center rounded bg-red-50 text-xs font-bold text-[#951e34]">
-                    📝
-                  </div>
-                  <span className="rounded bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
-                    Đã xuất bản
-                  </span>
+            <article key={exam._id} className='flex flex-col justify-between gap-5 rounded-md border border-line-soft bg-surface p-5 shadow-card'>
+              <div className='space-y-3'>
+                <div className='flex items-start justify-between gap-3'>
+                  <p className='text-ui-caption font-medium text-ink-muted'>{exam.subject}</p>
+                  <Badge kind='exam' status={exam.status} />
                 </div>
-
-                <p className="mb-1 text-xs font-medium !text-gray-500">{exam.subject}</p>
-                <h2 className="mb-4 text-lg font-bold !text-[#202127]">{exam.title}</h2>
-
-                <div className="mb-6 flex items-center gap-6 border-t border-gray-100 pt-4 text-xs !text-gray-600">
-                  <span>📖 {exam.questionCount ?? 0} câu</span>
-                  <span>⏱ {exam.duration} phút</span>
-                </div>
+                <h2 className='break-words text-ui-title-sm font-semibold text-ink'>{exam.title}</h2>
+                <p className='border-t border-line-soft pt-3 text-ui-caption text-ink-muted'>
+                  {exam.questionCount ?? 0} câu · {exam.duration} phút
+                </p>
               </div>
-
-              <button
-                type="button"
-                onClick={() => navigate(`/exams/${exam._id}/take`)}
-                className="flex w-full items-center gap-2 pt-2 text-left text-sm font-semibold text-[#951e34] transition hover:text-red-800"
-              >
-                Vào thi →
-              </button>
-            </div>
+              <Link to={`/exams/${exam._id}/take`} className={primaryLinkClass}>Vào thi</Link>
+            </article>
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
-};
-
-export default StudentExamListPage;
+}

@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
+import Badge from '../components/ui/Badge';
+import ErrorState from '../components/ui/ErrorState';
+import LoadingState from '../components/ui/LoadingState';
+import PageHeader from '../components/ui/PageHeader';
 
 const formatDateTime = (value) =>
   value ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
@@ -14,7 +18,6 @@ export default function ExamResultPage() {
 
   useEffect(() => {
     let active = true;
-
     api
       .get(`/submissions/${id}`)
       .then(({ data }) => {
@@ -24,104 +27,89 @@ export default function ExamResultPage() {
         if (active) setError(err.response?.data?.message || 'Không tải được kết quả.');
       });
 
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [id]);
 
-  const backLink =
-    user?.role === 'teacher' ? (
-      <Link to='/teacher/questions' className='text-sm font-medium text-[#951e34] hover:underline'>
-        ← Quay lại quản lý
-      </Link>
-    ) : (
-      <div className='flex items-center justify-center gap-6 pt-2'>
-        <Link to='/exams' className='text-sm font-medium text-[#951e34] hover:underline'>
-          ← Về danh sách đề
-        </Link>
-        <Link to='/submissions/history' className='text-sm font-medium !text-[#202127] hover:text-[#951e34] underline'>
-          Xem lịch sử làm bài →
-        </Link>
-      </div>
-    );
+  const backLink = user?.role === 'teacher' ? '/teacher/exams' : '/submissions/history';
+  const backLabel = user?.role === 'teacher' ? 'Quay lại danh sách đề thi' : 'Quay lại lịch sử làm bài';
+  const backAction = (
+    <Link to={backLink} className='inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-surface px-4 py-2.5 font-semibold text-ink no-underline hover:bg-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'>
+      {backLabel}
+    </Link>
+  );
 
   if (error) {
     return (
-      <div className='min-h-screen bg-[#f0f0ef] p-6 flex items-center justify-center'>
-        <div className='max-w-md w-full bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-4'>
-          <p className='rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700'>{error}</p>
-          {backLink}
-        </div>
-      </div>
+      <section className='space-y-5'>
+        <PageHeader eyebrow='Kết quả bài thi' title='Không tải được kết quả' actions={backAction} />
+        <ErrorState message={error} />
+      </section>
     );
   }
 
-  if (!submission) {
-    return (
-      <div className='min-h-screen bg-[#f0f0ef] flex items-center justify-center'>
-        <p className='text-sm font-medium !text-gray-600'>Đang tải kết quả bài làm...</p>
-      </div>
-    );
-  }
+  if (!submission) return <LoadingState label='Đang tải kết quả bài làm…' />;
 
   const submitted = submission.status === 'submitted';
 
   return (
-    <div className='min-h-screen bg-[#f0f0ef] !text-[#202127] font-sans py-10 px-4'>
-      <div className='mx-auto max-w-lg space-y-6'>
-        <div className='text-center space-y-1'>
-          <p className='text-xs font-bold text-[#951e34] uppercase tracking-wider'>Hệ thống thi trực tuyến</p>
-          <h1 className='text-2xl font-bold !text-[#202127]'>Kết quả bài làm</h1>
-        </div>
-
-        <div className='rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm space-y-6'>
-          <div className='space-y-1 border-b border-gray-100 pb-5'>
-            <h2 className='text-xl font-bold !text-[#202127]'>{submission.exam?.title}</h2>
-            {submission.exam?.subject && (
-              <span className='inline-block text-xs font-semibold px-2.5 py-1 rounded bg-red-50 text-[#951e34] mt-1'>
-                {submission.exam.subject}
-              </span>
-            )}
+    <section className='space-y-6'>
+      <PageHeader
+        eyebrow='Kết quả bài thi'
+        title={submission.exam?.title || 'Bài làm'}
+        description={submission.exam?.subject ? `Môn học: ${submission.exam.subject}` : undefined}
+        actions={(
+          <div className='flex items-center gap-3'>
+            <Badge kind='submission' status={submission.status} />
+            {backAction}
           </div>
+        )}
+      />
 
-          {submitted ? (
-            <div className='py-2'>
-              <div className='flex items-baseline justify-center gap-1'>
-                <span className='text-6xl font-extrabold text-[#951e34] tracking-tight'>{submission.score}</span>
-                <span className='text-lg font-medium !text-gray-400'>/ 10 điểm</span>
-              </div>
-              <p className='mt-3 text-base font-medium !text-[#202127] bg-gray-50 py-2 px-4 rounded-xl inline-block border border-gray-100'>
-                Số câu trả lời đúng: <span className='font-bold text-[#951e34]'>{submission.correctCount}</span> / {submission.total} câu
-              </p>
-            </div>
-          ) : (
-            <div className='py-6 bg-amber-50 border border-amber-200 rounded-xl px-4'>
-              <p className='text-sm font-medium text-amber-800'>Bài làm này chưa được nộp nên chưa được chấm điểm.</p>
+      <article className='mx-auto w-full max-w-2xl space-y-6 rounded-md border border-line-soft bg-surface p-5 shadow-card sm:p-8'>
+        {submitted ? (
+          <div className='grid justify-items-center gap-3 border-b border-line-soft pb-6 text-center'>
+            <p className='text-ui-label font-semibold uppercase tracking-wide text-ink-muted'>Điểm bài thi</p>
+            <p className='text-5xl font-bold text-brand' aria-label={`Điểm ${submission.score} trên 10`}>
+              {submission.score}<span className='ml-2 text-ui-title-sm font-semibold text-ink-muted'>/ 10</span>
+            </p>
+            <p className='text-ui-body text-ink'>
+              Trả lời đúng <strong>{submission.correctCount}</strong> / {submission.total} câu
+            </p>
+          </div>
+        ) : (
+          <div className='rounded-md border border-warning bg-warning-soft p-4 text-ui-body text-warning' role='status'>
+            Bài làm này chưa được nộp nên chưa có điểm.
+          </div>
+        )}
+
+        <dl className='grid gap-4 text-ui-caption sm:grid-cols-2'>
+          <div>
+            <dt className='text-ink-muted'>Thời gian bắt đầu</dt>
+            <dd className='mt-1 font-medium text-ink'>{formatDateTime(submission.startedAt)}</dd>
+          </div>
+          {submitted && (
+            <div>
+              <dt className='text-ink-muted'>Thời gian nộp bài</dt>
+              <dd className='mt-1 font-medium text-ink'>{formatDateTime(submission.submittedAt)}</dd>
             </div>
           )}
-
-          <div className='border-t border-gray-100 pt-5 space-y-2 text-xs !text-gray-500 text-left bg-gray-50/50 p-4 rounded-xl'>
-            <div className='flex justify-between'>
-              <span>Thời gian bắt đầu:</span>
-              <span className='font-medium !text-[#202127]'>{formatDateTime(submission.startedAt)}</span>
+          {user?.role === 'teacher' && submission.user?.name && (
+            <div className='sm:col-span-2'>
+              <dt className='text-ink-muted'>Thí sinh</dt>
+              <dd className='mt-1 font-medium text-ink'>{submission.user.name} ({submission.user.email})</dd>
             </div>
-            {submitted && (
-              <div className='flex justify-between'>
-                <span>Thời gian nộp bài:</span>
-                <span className='font-medium !text-[#202127]'>{formatDateTime(submission.submittedAt)}</span>
-              </div>
-            )}
-            {user?.role === 'teacher' && submission.user?.name && (
-              <div className='flex justify-between pt-2 border-t border-gray-200'>
-                <span>Thí sinh:</span>
-                <span className='font-medium !text-[#202127]'>{submission.user.name} ({submission.user.email})</span>
-              </div>
-            )}
-          </div>
-        </div>
+          )}
+        </dl>
+      </article>
 
-        {backLink}
+      <div className='flex justify-center gap-3'>
+        {backAction}
+        {user?.role !== 'teacher' && (
+          <Link to='/exams' className='inline-flex min-h-11 items-center justify-center rounded-md border border-brand bg-brand px-4 py-2.5 font-semibold text-surface no-underline hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'>
+            Danh sách đề thi
+          </Link>
+        )}
       </div>
-    </div>
+    </section>
   );
 }

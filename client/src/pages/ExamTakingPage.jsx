@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
 import { buildAnswerMap, toAnswerPayload, useExamStore } from '../store/examStore';
+import ErrorState from '../components/ui/ErrorState';
+import LoadingState from '../components/ui/LoadingState';
 
 const LABELS = ['A', 'B', 'C', 'D'];
 
@@ -204,30 +206,18 @@ export default function ExamTakingPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#f0f0ef] p-6 flex items-center justify-center">
-        <div className="max-w-md w-full bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-4">
-          <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700">
-            {error}
-          </div>
-          <div className="flex items-center justify-between text-sm font-medium pt-2">
-            <Link to="/submissions/history" className="text-[#951e34] hover:underline">
-              ← Xem lịch sử làm bài
-            </Link>
-            <Link to="/exams" className="!text-gray-600 hover:!text-[#202127] hover:underline">
-              Về danh sách đề
-            </Link>
-          </div>
+      <section className='mx-auto max-w-3xl space-y-5'>
+        <ErrorState message={error} />
+        <div className='flex flex-wrap gap-3'>
+          <Link to='/submissions/history' className='text-ui-caption font-semibold text-brand hover:underline'>Lịch sử làm bài</Link>
+          <Link to='/exams' className='text-ui-caption font-semibold text-ink-muted hover:text-ink hover:underline'>Danh sách đề thi</Link>
         </div>
-      </div>
+      </section>
     );
   }
 
   if (!hasSession) {
-    return (
-      <div className="min-h-screen bg-[#f0f0ef] flex items-center justify-center">
-        <p className="text-sm font-medium !text-gray-600">Đang chuẩn bị phòng thi...</p>
-      </div>
-    );
+    return <LoadingState label='Đang chuẩn bị phòng thi…' />;
   }
 
   const remaining = endTime ? Math.max(0, endTime - now) : 0;
@@ -237,31 +227,31 @@ export default function ExamTakingPage() {
   const isCurrentFlagged = Boolean(flagged[question?._id]);
 
   return (
-    <div className="min-h-screen bg-[#f0f0ef] !text-[#202127] font-sans pb-12">
+    <div className="min-h-screen bg-page text-ink font-sans pb-12">
       {/* Thanh thông tin phòng thi cố định phía trên */}
-      <header className="sticky top-0 z-20 bg-white border-b border-gray-200 shadow-sm">
+      <header className="sticky top-0 z-20 bg-surface border-b border-line-soft shadow-card">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="bg-[#951e34] text-white font-bold rounded flex items-center justify-center w-9 h-9 text-sm shrink-0">
+            <div className="bg-brand text-surface font-bold rounded flex items-center justify-center w-9 h-9 text-sm shrink-0">
               Đ
             </div>
             <div>
               <div className="flex items-center gap-2">
                 {examMeta?.subject && (
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-red-50 text-[#951e34]">
+                  <span className="text-ui-label font-semibold px-2 py-0.5 rounded bg-brand-soft text-brand">
                     {examMeta.subject}
                   </span>
                 )}
-                <h1 className="font-bold text-base sm:text-lg leading-tight !text-[#202127]">
+                <h1 className="font-bold text-base sm:text-lg leading-tight text-ink">
                   {examMeta?.title || 'Phòng thi trực tuyến'}
                 </h1>
               </div>
-              <p className="text-xs !text-gray-500 mt-0.5">
-                Thí sinh: <span className="font-medium !text-[#202127]">{user?.name || 'Học sinh'}</span> ·{' '}
+              <p className="text-ui-label text-ink-muted mt-0.5">
+                Thí sinh: <span className="font-medium text-ink">{user?.name || 'Học sinh'}</span> ·{' '}
                 <span
                   className={
                     saveState === 'error'
-                      ? 'text-red-600 font-medium'
+                      ? 'text-danger font-medium'
                       : saveState === 'saving'
                         ? 'text-amber-600'
                         : 'text-emerald-700'
@@ -274,11 +264,11 @@ export default function ExamTakingPage() {
           </div>
 
           {/* Đồng hồ đếm ngược */}
-          <div className="flex items-center gap-3 bg-[#f8f8f7] border border-gray-200 px-4 py-2 rounded-lg">
-            <span className="text-xs font-medium !text-gray-500 uppercase tracking-wide">Thời gian còn lại</span>
+          <div className="flex items-center gap-3 bg-page border border-line-soft px-4 py-2 rounded-md">
+            <span className="text-ui-label font-medium text-ink-muted uppercase tracking-wide">Thời gian còn lại</span>
             <span
               className={`text-xl sm:text-2xl font-bold tabular-nums ${
-                lowTime ? 'text-[#951e34] animate-pulse' : '!text-[#202127]'
+                lowTime ? 'text-brand animate-pulse' : 'text-ink'
               }`}
             >
               {formatTime(remaining)}
@@ -291,9 +281,9 @@ export default function ExamTakingPage() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
         <div className="grid gap-6 lg:grid-cols-[1fr_290px] items-start">
           {/* Cột trái: Nội dung câu hỏi và 4 phương án */}
-          <section className="bg-white rounded-xl border border-gray-200 p-6 sm:p-8 shadow-sm">
+          <section className="bg-surface rounded-md border border-line-soft p-6 sm:p-8 shadow-card">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-6 border-b border-gray-100">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#951e34]">
+              <span className="text-ui-label font-bold uppercase tracking-wider text-brand">
                 Câu hỏi {currentIndex + 1} / {questions.length}
               </span>
 
@@ -326,14 +316,14 @@ export default function ExamTakingPage() {
                     onClick={() => selectAnswer(question._id, i)}
                     className={`group flex w-full items-start gap-3.5 rounded-xl border p-4 text-left transition ${
                       selected
-                        ? 'border-[#951e34] bg-[#951e34]/5 shadow-sm'
-                        : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'
+                        ? 'border-brand bg-brand-soft shadow-sm'
+                        : 'border-line-soft bg-surface hover:bg-page'
                     }`}
                   >
                     <span
                       className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 transition ${
                         selected
-                          ? 'bg-[#951e34] text-white'
+                          ? 'bg-brand text-surface'
                           : 'bg-gray-100 !text-gray-700 group-hover:bg-gray-200'
                       }`}
                     >
@@ -381,7 +371,7 @@ export default function ExamTakingPage() {
           </section>
 
           {/* Cột phải: Phiếu trả lời & Nút nộp bài */}
-          <aside className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm space-y-5 lg:sticky lg:top-24">
+          <aside className="bg-surface rounded-md border border-line-soft p-5 shadow-card space-y-5 lg:sticky lg:top-24">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <h2 className="font-bold text-sm !text-[#202127]">Phiếu trả lời</h2>
               <span className="text-xs font-semibold px-2.5 py-1 rounded bg-gray-100 !text-[#202127]">
@@ -403,7 +393,7 @@ export default function ExamTakingPage() {
                     onClick={() => goTo(i)}
                     className={`relative h-9 rounded-lg text-xs font-bold transition ${
                       done
-                        ? 'bg-[#951e34] text-white'
+                        ? 'bg-brand text-surface'
                         : 'border border-gray-200 bg-white !text-gray-700 hover:bg-gray-50'
                     } ${current ? 'ring-2 ring-offset-1 ring-[#202127]' : ''}`}
                   >
@@ -440,7 +430,7 @@ export default function ExamTakingPage() {
             </div>
 
             {submitError && (
-              <p className="rounded-lg bg-red-50 border border-red-200 p-2.5 text-xs text-red-700">
+              <p className="rounded-md bg-danger-soft border border-danger p-2.5 text-ui-label text-danger">
                 {submitError}
               </p>
             )}
@@ -449,7 +439,7 @@ export default function ExamTakingPage() {
               type="button"
               disabled={submitting}
               onClick={handleSubmitClick}
-              className="w-full rounded-xl bg-[#951e34] px-4 py-3 text-sm font-bold text-white hover:bg-[#7a182a] disabled:opacity-50 shadow-sm transition"
+              className="w-full rounded-md border border-brand bg-brand px-4 py-3 text-ui-body font-bold text-surface hover:bg-brand-hover disabled:opacity-50 shadow-card transition"
             >
               {submitting ? 'Đang nộp bài...' : 'Nộp bài thi'}
             </button>

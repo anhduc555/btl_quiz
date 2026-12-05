@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Submission = require('../models/Submission');
 const Question = require('../models/Question');
 const Exam = require('../models/exam');
+const { canViewSubmission } = require('../utils/submissionAccess');
 
 // Dung sai cho độ trễ mạng và lệch đồng hồ: lưu/nộp muộn hơn hạn chót quá mức này thì bị coi là quá hạn
 const GRACE_MS = 15 * 1000;
@@ -73,6 +74,9 @@ function mergeAnswers(submission, map) {
     const key = String(slot.question);
     return {
       question: slot.question,
+      questionContent: slot.questionContent,
+      questionOptions: slot.questionOptions,
+      correctIndex: slot.correctIndex,
       selectedIndex: map.has(key) ? map.get(key) : slot.selectedIndex,
     };
   });
@@ -81,12 +85,21 @@ function mergeAnswers(submission, map) {
 // ---------- Chấm điểm và chốt bài ----------
 
 async function gradeAnswers(answers, total) {
-  const questions = await Question.find({ _id: { $in: answers.map((a) => a.question) } })
-    .select('correctIndex')
-    .lean();
-  const correctById = new Map(questions.map((q) => [String(q._id), q.correctIndex]));
+  const correctById = new Map(
+    answers
+      .filter((answer) => Number.isInteger(answer.correctIndex))
+      .map((answer) => [String(answer.question), answer.correctIndex]),
+  );
+  const legacyIds = answers
+    .filter((answer) => !Number.isInteger(answer.correctIndex))
+    .map((answer) => answer.question);
 
-  // Câu bỏ trống (null) hoặc câu không còn trong ngân hàng đều tính sai
+  if (legacyIds.length > 0) {
+    const questions = await Question.find({ _id: { $in: legacyIds } }).select('correctIndex').lean();
+    for (const question of questions) correctById.set(String(question._id), question.correctIndex);
+  }
+
+  // Câu bỏ trống tính sai; bài cũ chưa có snapshot sẽ dùng đáp án hiện có trong ngân hàng.
   const correctCount = answers.filter(
     (a) => a.selectedIndex !== null && correctById.get(String(a.question)) === a.selectedIndex
   ).length;
@@ -148,8 +161,8 @@ exports.startSubmission = async (req, res) => {
       return res.status(400).json({ message: 'Bạn đã làm đề thi này rồi' });
     }
 
-    // Chỉ lấy content/options — không select correctIndex
-    const found = await Question.find({ _id: { $in: exam.questions } }).select('content options').lean();
+    // Đọc correctIndex để lưu snapshot nội bộ; response bên dưới chỉ gửi content/options.
+    const found = await Question.find({ _id: { $in: exam.questions } }).select('content options correctIndex').lean();
     const byId = new Map(found.map((q) => [String(q._id), q]));
     const questions = exam.questions.map((id) => byId.get(String(id))).filter(Boolean);
 
@@ -165,7 +178,13 @@ exports.startSubmission = async (req, res) => {
       submission = await Submission.create({
         user: req.user._id,
         exam: exam._id,
-        answers: questions.map((q) => ({ question: q._id, selectedIndex: null })),
+        answers: questions.map((q) => ({
+          question: q._id,
+          questionContent: q.content,
+          questionOptions: q.options,
+          correctIndex: q.correctIndex,
+          selectedIndex: null,
+        })),
         total: questions.length,
         status: 'in_progress',
         startedAt,
@@ -225,7 +244,15 @@ exports.getActiveSubmission = async (req, res) => {
     const found = await Question.find({ _id: { $in: slotIds } }).select('content options').lean();
     const byId = new Map(found.map((q) => [String(q._id), q]));
     const questions = slotIds
-      .map((id) => byId.get(String(id)))
+      .map((id) => {
+        const slot = sub.answers.find((answer) => sameId(answer.question, id));
+        const current = byId.get(String(id));
+        if (!slot) return current;
+        if (slot.questionContent && Array.isArray(slot.questionOptions)) {
+          return { _id: id, content: slot.questionContent, options: slot.questionOptions };
+        }
+        return current;
+      })
       .filter(Boolean)
       .map((q) => ({ _id: q._id, content: q.content, options: q.options })); // không có correctIndex
 
@@ -345,7 +372,18 @@ exports.getSubmissionById = async (req, res) => {
     if (!s) return res.status(404).json({ message: 'Không tìm thấy bài làm' });
 
     const isOwner = sameId(s.user, req.user._id);
-    if (!isOwner && req.user.role !== 'teacher') {
+    let examOwnerId = null;
+    if (!isOwner && req.user.role === 'teacher') {
+      const exam = await Exam.findById(s.exam).select('createdBy').lean();
+      examOwnerId = exam && exam.createdBy;
+    }
+    const canView = canViewSubmission({
+      viewerId: req.user._id,
+      viewerRole: req.user.role,
+      submissionUserId: s.user,
+      examOwnerId,
+    });
+    if (!canView) {
       return res.status(403).json({ message: 'Bạn không có quyền xem bài làm này' });
     }
     // Bài đã xóa khỏi lịch sử: chủ bài coi như không còn, teacher vẫn xem được
