@@ -363,6 +363,31 @@ exports.getMySubmissions = async (req, res) => {
   }
 };
 
+// GET /api/submissions/statuses — includes attempts hidden from history.
+exports.getMySubmissionStatuses = async (req, res) => {
+  try {
+    const submissions = await Submission.find({ user: req.user._id });
+    const items = await Promise.all(
+      submissions.map(async (submission) => {
+        const currentSubmission =
+          submission.status === 'in_progress'
+            ? await autoFinalizeIfExpired(submission)
+            : submission;
+
+        return {
+          examId: String(currentSubmission.exam),
+          status: currentSubmission.status,
+        };
+      })
+    );
+
+    return res.status(200).json({ items });
+  } catch (err) {
+    console.error('getMySubmissionStatuses:', err.message);
+    return res.status(500).json({ message: 'Không thể tải trạng thái bài làm' });
+  }
+};
+
 // GET /api/submissions/:id — chủ bài hoặc teacher
 exports.getSubmissionById = async (req, res) => {
   try {
