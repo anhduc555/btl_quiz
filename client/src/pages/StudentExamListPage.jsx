@@ -8,7 +8,7 @@ import Input from '../components/ui/Input';
 import LoadingState from '../components/ui/LoadingState';
 import PageHeader from '../components/ui/PageHeader';
 
-const SUBMISSIONS_ENDPOINT = '/submissions/my';
+const SUBMISSIONS_ENDPOINT = '/submissions/statuses';
 const DONE_STATUSES = ['submitted'];
 
 const STATUS_LABELS = {
@@ -67,8 +67,8 @@ export default function StudentExamListPage() {
   // Chưa có bài nào: "chưa làm".
   const statusByExam = {};
   submissions.forEach((submission) => {
-    if (!submission.exam) return;
-    const examId = String(submission.exam?._id || submission.exam);
+    if (!submission.examId) return;
+    const examId = String(submission.examId);
     if (DONE_STATUSES.includes(submission.status)) {
       if (statusByExam[examId] !== 'doing') statusByExam[examId] = 'done';
     } else {
