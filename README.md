@@ -128,7 +128,7 @@ npm test
 npm audit
 ```
 
-Backend có bộ kiểm thử tự động cho quyền xem bài nộp và việc response kết quả không làm lộ đáp án đúng. Các test dùng model giả lập, vì vậy vẫn cần kiểm thử thủ công các luồng teacher/student trên môi trường có database trước khi phát hành.
+Backend có 12 kiểm thử tự động dùng model giả lập, tập trung vào quyền xem bài nộp, trạng thái bài bị ẩn khỏi lịch sử và việc response không làm lộ đáp án đúng. API thống kê kết quả theo đề chưa có test riêng; cần kiểm thử thủ công endpoint này với database test trước khi phát hành.
 
 ## Triển khai
 
@@ -140,18 +140,25 @@ Backend có bộ kiểm thử tự động cho quyền xem bài nộp và việc
 
 ## Trạng thái hiện tại
 
-Bản cập nhật ngày **05/12/2026** đã qua `npm run lint`, `npm run build`, 10 kiểm thử backend, kiểm tra cú pháp JavaScript và `npm audit` (0 lỗ hổng). API health cục bộ trả về `200 OK`. Bộ test backend tập trung vào phân quyền xem kết quả và xác nhận response không chứa `correctIndex`; đây chưa phải bộ kiểm thử đầu cuối với MongoDB thật.
+Bản cập nhật ngày **06/12/2026** đã qua `npm run lint`, `npm run build`, 12 kiểm thử backend, kiểm tra cú pháp JavaScript và `npm audit` (0 lỗ hổng). Bản triển khai trả `200 OK` cho frontend và API health; endpoint cần đăng nhập trả `401` khi gọi không có token. Đây là smoke test, chưa phải kiểm thử đầu cuối các luồng đăng nhập/teacher/student với MongoDB thật. API thống kê chưa có test tự động riêng.
+
+### Lưu ý kiểm thử còn lại
+
+- Chạy lại các luồng teacher/student với tài khoản và database test: tạo/xuất bản đề, bắt đầu/lưu/khôi phục/nộp bài, xem kết quả và lọc trạng thái sau khi ẩn bài khỏi lịch sử.
+- Bổ sung test riêng cho API thống kê: kiểm tra quyền sở hữu đề, đề không tồn tại, không có bài nộp và phép tính các chỉ số.
+- Ngưỡng đạt thống kê hiện mặc định là **5/10**; điều chỉnh nếu rubric của môn học quy định khác.
+- Nhãn “Số lượt làm” hiện thống kê các bài đã nộp; có thể đổi thành “Số bài đã nộp” để diễn đạt chính xác hơn.
 
 ## Phân công thành viên
 
 | Thành viên | Phạm vi phụ trách | Tình trạng tính năng chính |
 |---|---|---|
 | **Lê Anh Đức** | Khung dự án; xác thực, hồ sơ và quản lý người dùng; tích hợp UI dùng chung, trang mở đầu, cấu hình route SPA và triển khai. | Phần nền đã tích hợp; cập nhật hardening và kiểm thử được ghi bên dưới. |
-| **Nguyễn Hải Đăng** | Model/seed câu hỏi; API CRUD, kiểm tra quyền, lọc và phân trang; giao diện ngân hàng câu hỏi cho giảng viên. | Đã tích hợp. |
+| **Nguyễn Hải Đăng** | Model/seed câu hỏi; API CRUD, kiểm tra quyền, lọc và phân trang; giao diện ngân hàng câu hỏi; tìm/lọc đề, trạng thái bài làm và thống kê kết quả. | Đã tích hợp; xem các commit ngày 05–06/12 bên dưới. |
 | **Nguyễn Quý Nhân** | Model và API đề thi; kiểm tra dữ liệu, tạo/sửa/xuất bản/xóa đề; trang danh sách, chi tiết và form chọn câu hỏi. | Đã tích hợp. |
 | **Đặng Minh Quang** | API và model bài làm; bắt đầu, lưu/khôi phục, hạn giờ, nộp và chấm điểm; giao diện làm bài, kết quả và lịch sử. | Đã tích hợp. |
 
-> Các tài khoản tác giả trong lịch sử Git được quy về thành viên như sau: `Danq-07` là Nguyễn Hải Đăng; `quyynhann1` là Nguyễn Quý Nhân; `anhduc555` dùng cùng email Git với Lê Anh Đức. Các bảng dưới ghi toàn bộ lịch sử trên `main` tại `d38caae`: 56 commit nội dung và 25 commit merge/đồng bộ.
+> Các tài khoản tác giả trong lịch sử Git được quy về thành viên như sau: `Danq-07` là Nguyễn Hải Đăng; `quyynhann1` là Nguyễn Quý Nhân; `anhduc555` dùng cùng email Git với Lê Anh Đức. Các bảng dưới ghi toàn bộ lịch sử trên `main` tại `9d4eca3`: 63 commit nội dung và 29 commit merge/đồng bộ.
 
 ### Lê Anh Đức
 
@@ -187,6 +194,13 @@ Bản cập nhật ngày **05/12/2026** đã qua `npm run lint`, `npm run build`
 | 16/11 | [`164997e`](https://github.com/anhduc555/btl_quiz/commit/164997e) | Tạo bố cục trang và điều hướng dùng chung. |
 | 16/11 | [`9bd4f42`](https://github.com/anhduc555/btl_quiz/commit/9bd4f42) | Hoàn thiện nền tảng thiết kế dùng chung cho frontend. |
 | 17/11 | [`75d2a34`](https://github.com/anhduc555/btl_quiz/commit/75d2a34) | Sửa và đồng bộ các component UI nền tảng. |
+| 05/12 | [`810d9d7`](https://github.com/anhduc555/btl_quiz/commit/810d9d7) | Thêm hiện/ẩn mật khẩu ở đăng nhập và đăng ký. |
+| 05/12 | [`dfbe936`](https://github.com/anhduc555/btl_quiz/commit/dfbe936) | Thêm tìm đề theo tên và lọc theo môn học. |
+| 05/12 | [`6d9110e`](https://github.com/anhduc555/btl_quiz/commit/6d9110e) | Thêm lọc đề theo trạng thái làm bài. |
+| 05/12 | [`973ad88`](https://github.com/anhduc555/btl_quiz/commit/973ad88) | Thêm API thống kê kết quả theo đề và giới hạn theo quyền sở hữu. |
+| 05/12 | [`97df03e`](https://github.com/anhduc555/btl_quiz/commit/97df03e) | Hiển thị số lượt nộp, điểm trung bình, cao nhất/thấp nhất và số lượt đạt. |
+| 06/12 | [`f30557d`](https://github.com/anhduc555/btl_quiz/commit/f30557d) | Giữ đúng trạng thái đã nộp khi sinh viên ẩn bài khỏi lịch sử. |
+| 06/12 | [`f149cc9`](https://github.com/anhduc555/btl_quiz/commit/f149cc9) | Đồng bộ route thống kê với route trạng thái bài làm sau khi cập nhật `main`. |
 
 ### Nguyễn Quý Nhân (C)
 
@@ -230,7 +244,7 @@ Bản cập nhật ngày **05/12/2026** đã qua `npm run lint`, `npm run build`
 | 21/11 | [`baed573`](https://github.com/anhduc555/btl_quiz/commit/baed573) | Xóa script seed tạm sau khi không còn dùng. |
 
 <details>
-<summary>25 commit merge, tích hợp Pull Request và đồng bộ nhánh</summary>
+<summary>29 commit merge, tích hợp Pull Request và đồng bộ nhánh</summary>
 
 Các merge PR được liệt kê riêng để không nhầm thao tác tích hợp với commit nội dung. Những merge đồng bộ có thay đổi xử lý conflict được ghi rõ.
 
@@ -261,12 +275,15 @@ Các merge PR được liệt kê riêng để không nhầm thao tác tích h�
 | 22/11 | [`f95c895`](https://github.com/anhduc555/btl_quiz/commit/f95c895) | Lê Anh Đức | Tích hợp PR #23 — rewrite route SPA trên Vercel. |
 | 23/11 | [`4a6a3ab`](https://github.com/anhduc555/btl_quiz/commit/4a6a3ab) | Lê Anh Đức | Tích hợp PR #24 — trang mở đầu. |
 | 23/11 | [`df02f98`](https://github.com/anhduc555/btl_quiz/commit/df02f98) | Lê Anh Đức | Tích hợp PR #25 — cập nhật báo cáo tiến độ. |
+| 05/12 | [`0f9f999`](https://github.com/anhduc555/btl_quiz/commit/0f9f999) | Lê Anh Đức | Tích hợp PR #26 — hiện/ẩn mật khẩu và tìm/lọc đề. |
+| 06/12 | [`34b3036`](https://github.com/anhduc555/btl_quiz/commit/34b3036) | Lê Anh Đức | Tích hợp PR #29 — lọc trạng thái, kể cả bài đã ẩn khỏi lịch sử. |
+| 06/12 | [`9d4eca3`](https://github.com/anhduc555/btl_quiz/commit/9d4eca3) | Lê Anh Đức | Tích hợp PR #30 — thống kê kết quả theo đề. |
 
 </details>
 
-### Cập nhật hardening và kiểm thử — 05/12/2026
+### Cập nhật hardening, tính năng và kiểm thử — 05–06/12/2026
 
-Lê Anh Đức hoàn thiện các thay đổi: lưu snapshot câu hỏi/đáp án cho lượt thi mới; khóa sửa đề/câu hỏi đã được sử dụng; chuẩn hóa kiểm tra ID và lỗi server; bổ sung tìm kiếm/phân trang câu hỏi trong form tạo đề; đồng bộ giao diện student; cập nhật Mongoose và dependency phát triển. Bổ sung 10 test backend về quyền xem kết quả và bảo vệ đáp án; `npm audit` không phát hiện lỗ hổng.
+Lê Anh Đức hoàn thiện hardening: lưu snapshot câu hỏi/đáp án cho lượt thi mới; khóa sửa đề/câu hỏi đã được sử dụng; chuẩn hóa kiểm tra ID và lỗi server; thêm tìm kiếm/phân trang câu hỏi trong form tạo đề; đồng bộ giao diện student và cập nhật dependencies. Nguyễn Hải Đăng bổ sung hiện/ẩn mật khẩu, tìm/lọc đề, lọc trạng thái làm bài và thống kê kết quả theo đề. Bản hiện tại có 12 test backend; `npm audit` không phát hiện lỗ hổng.
 
 ## Quy ước đóng góp
 
