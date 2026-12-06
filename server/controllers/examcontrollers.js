@@ -52,7 +52,8 @@ exports.getExamById = async (req, res) => {
     if (!exam) return res.status(404).json({ message: 'Không tìm thấy đề thi' });
     
     // Kiểm tra quyền: Chỉ tác giả mới xem được chi tiết chỉnh sửa
-    if (req.user.role === 'teacher' && exam.createdBy && exam.createdBy.toString() !== req.user._id.toString()) {
+    // Fail closed for legacy records without an owner: never let an unknown owner pass authorization.
+    if (req.user.role === 'teacher' && (!exam.createdBy || exam.createdBy.toString() !== req.user._id.toString())) {
       return res.status(403).json({ message: 'Bạn không có quyền truy cập đề thi này' });
     }
 
@@ -128,7 +129,7 @@ exports.updateExam = async (req, res) => {
     const exam = await Exam.findById(req.params.id);
     if (!exam) return res.status(404).json({ message: 'Không tìm thấy đề thi' });
 
-    if (exam.createdBy && exam.createdBy.toString() !== req.user._id.toString()) {
+    if (!exam.createdBy || exam.createdBy.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Bạn không có quyền sửa đề thi này' });
     }
 
@@ -201,7 +202,7 @@ exports.deleteExam = async (req, res) => {
     const exam = await Exam.findById(req.params.id);
     if (!exam) return res.status(404).json({ message: 'Không tìm thấy đề thi' });
 
-    if (exam.createdBy && exam.createdBy.toString() !== req.user._id.toString()) {
+    if (!exam.createdBy || exam.createdBy.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Bạn không có quyền xóa đề thi này' });
     }
 

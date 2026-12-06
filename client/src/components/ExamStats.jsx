@@ -52,7 +52,7 @@ export default function ExamStats({ examId }) {
     <section className='space-y-3' aria-label='Thống kê kết quả'>
       <h2 className='text-ui-title-sm font-semibold text-ink'>Thống kê kết quả</h2>
       <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-5'>
-        <StatCard label='Số lượt làm' value={stats.attempts} />
+        <StatCard label='Bài đã nộp' value={stats.attempts} />
         <StatCard label='Điểm trung bình' value={stats.average} />
         <StatCard label='Điểm cao nhất' value={stats.highest} />
         <StatCard label='Điểm thấp nhất' value={stats.lowest} />
