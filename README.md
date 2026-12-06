@@ -285,6 +285,8 @@ Các merge PR được liệt kê riêng để không nhầm thao tác tích h�
 
 Lê Anh Đức hoàn thiện hardening: lưu snapshot câu hỏi/đáp án cho lượt thi mới; khóa sửa đề/câu hỏi đã được sử dụng; chuẩn hóa kiểm tra ID và lỗi server; thêm tìm kiếm/phân trang câu hỏi trong form tạo đề; đồng bộ giao diện student và cập nhật dependencies. Nguyễn Hải Đăng bổ sung hiện/ẩn mật khẩu, tìm/lọc đề, lọc trạng thái làm bài và thống kê kết quả theo đề. Nhánh hoàn thiện cuối bổ sung kiểm tra quyền fail-closed với đề thiếu chủ sở hữu, test riêng cho quyền và thống kê, nhãn thống kê chính xác hơn và metadata tiếng Việt cho trang; hiện có 21 test backend và `npm audit` báo 0 lỗ hổng ở client/server.
 
+Commit hoàn thiện nhánh [`fixed/final-polish-quiz`](https://github.com/anhduc555/btl_quiz/commit/5c45e09): từ chối truy cập đề cũ không ghi nhận chủ sở hữu, bổ sung kiểm thử quyền và thống kê, đổi nhãn số liệu thành “Bài đã nộp”, và hoàn thiện metadata tiếng Việt cho trang.
+
 ## Quy ước đóng góp
 
 1. Cập nhật `main` rồi tạo nhánh riêng cho công việc; không phát triển trực tiếp trên `main`.
