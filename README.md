@@ -17,6 +17,7 @@
 
 - Quản lý ngân hàng câu hỏi trắc nghiệm; lọc, tìm kiếm và phân trang.
 - Tạo, chỉnh sửa, xuất bản, xem và xóa đề thi.
+- Xem thống kê các bài đã nộp theo từng đề.
 - Quản lý tài khoản người dùng.
 
 > API kiểm tra quyền ở backend. Đăng ký công khai tạo tài khoản sinh viên; quyền giảng viên được cấp qua tài khoản quản trị/dữ liệu phát triển.
@@ -128,7 +129,7 @@ npm test
 npm audit
 ```
 
-Backend có 12 kiểm thử tự động dùng model giả lập, tập trung vào quyền xem bài nộp, trạng thái bài bị ẩn khỏi lịch sử và việc response không làm lộ đáp án đúng. API thống kê kết quả theo đề chưa có test riêng; cần kiểm thử thủ công endpoint này với database test trước khi phát hành.
+Backend có 21 kiểm thử tự động dùng model giả lập, bao gồm quyền xem bài nộp, trạng thái bài bị ẩn khỏi lịch sử, response không làm lộ đáp án đúng, quyền với đề cũ thiếu chủ sở hữu và API thống kê (ID sai, đề không tồn tại, quyền sở hữu, không có bài nộp và phép tổng hợp). Bộ test không kết nối MongoDB thật.
 
 ## Triển khai
 
@@ -140,14 +141,13 @@ Backend có 12 kiểm thử tự động dùng model giả lập, tập trung v�
 
 ## Trạng thái hiện tại
 
-Bản cập nhật ngày **06/12/2026** đã qua `npm run lint`, `npm run build`, 12 kiểm thử backend, kiểm tra cú pháp JavaScript và `npm audit` (0 lỗ hổng). Bản triển khai trả `200 OK` cho frontend và API health; endpoint cần đăng nhập trả `401` khi gọi không có token. Đây là smoke test, chưa phải kiểm thử đầu cuối các luồng đăng nhập/teacher/student với MongoDB thật. API thống kê chưa có test tự động riêng.
+Bản cập nhật trên nhánh `fixed/final-polish-quiz` ngày **06/12/2026** đã qua `npm run lint`, `npm run build`, 21 kiểm thử backend, kiểm tra cú pháp JavaScript và `npm audit` ở cả client/server (0 lỗ hổng được báo cáo). Bộ test backend dùng model giả lập, không thay thế kiểm thử với MongoDB thật. Smoke test triển khai trước đó ghi nhận frontend và API health trả `200 OK`, còn endpoint cần đăng nhập trả `401` khi gọi thiếu token; các thay đổi trên nhánh này chưa được triển khai lên production.
 
 ### Lưu ý kiểm thử còn lại
 
-- Chạy lại các luồng teacher/student với tài khoản và database test: tạo/xuất bản đề, bắt đầu/lưu/khôi phục/nộp bài, xem kết quả và lọc trạng thái sau khi ẩn bài khỏi lịch sử.
-- Bổ sung test riêng cho API thống kê: kiểm tra quyền sở hữu đề, đề không tồn tại, không có bài nộp và phép tính các chỉ số.
+- Chạy lại các luồng teacher/student với tài khoản và database test sau khi tích hợp: tạo/xuất bản đề, bắt đầu/lưu/khôi phục/nộp bài, xem kết quả, thống kê và lọc trạng thái sau khi ẩn bài khỏi lịch sử.
+- Xác nhận thay đổi quyền sở hữu với các bản ghi đề cũ trên database test; đề thiếu `createdBy` hiện bị từ chối với teacher để tránh cấp quyền ngoài ý muốn.
 - Ngưỡng đạt thống kê hiện mặc định là **5/10**; điều chỉnh nếu rubric của môn học quy định khác.
-- Nhãn “Số lượt làm” hiện thống kê các bài đã nộp; có thể đổi thành “Số bài đã nộp” để diễn đạt chính xác hơn.
 
 ## Phân công thành viên
 
@@ -283,7 +283,9 @@ Các merge PR được liệt kê riêng để không nhầm thao tác tích h�
 
 ### Cập nhật hardening, tính năng và kiểm thử — 05–06/12/2026
 
-Lê Anh Đức hoàn thiện hardening: lưu snapshot câu hỏi/đáp án cho lượt thi mới; khóa sửa đề/câu hỏi đã được sử dụng; chuẩn hóa kiểm tra ID và lỗi server; thêm tìm kiếm/phân trang câu hỏi trong form tạo đề; đồng bộ giao diện student và cập nhật dependencies. Nguyễn Hải Đăng bổ sung hiện/ẩn mật khẩu, tìm/lọc đề, lọc trạng thái làm bài và thống kê kết quả theo đề. Bản hiện tại có 12 test backend; `npm audit` không phát hiện lỗ hổng.
+Lê Anh Đức hoàn thiện hardening: lưu snapshot câu hỏi/đáp án cho lượt thi mới; khóa sửa đề/câu hỏi đã được sử dụng; chuẩn hóa kiểm tra ID và lỗi server; thêm tìm kiếm/phân trang câu hỏi trong form tạo đề; đồng bộ giao diện student và cập nhật dependencies. Nguyễn Hải Đăng bổ sung hiện/ẩn mật khẩu, tìm/lọc đề, lọc trạng thái làm bài và thống kê kết quả theo đề. Nhánh hoàn thiện cuối bổ sung kiểm tra quyền fail-closed với đề thiếu chủ sở hữu, test riêng cho quyền và thống kê, nhãn thống kê chính xác hơn và metadata tiếng Việt cho trang; hiện có 21 test backend và `npm audit` báo 0 lỗ hổng ở client/server.
+
+Commit hoàn thiện nhánh [`fixed/final-polish-quiz`](https://github.com/anhduc555/btl_quiz/commit/5c45e09): từ chối truy cập đề cũ không ghi nhận chủ sở hữu, bổ sung kiểm thử quyền và thống kê, đổi nhãn số liệu thành “Bài đã nộp”, và hoàn thiện metadata tiếng Việt cho trang.
 
 ## Quy ước đóng góp
 
